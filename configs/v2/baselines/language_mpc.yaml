@@ -1,0 +1,69 @@
+# LanguageMPC baseline configuration (Sha et al., arXiv:2310.03026)
+name: language_mpc
+description: "LanguageMPC two-stage Chain-of-Thought LLM decision maker with attention mask and parameter-matrix MPC translation"
+
+seeds:
+  eval_seeds: [0, 1, 2, 3, 4]
+  plan_seeds: [100, 101]
+
+backend:
+  default: openai  # openai | qwen_vllm | mock
+  openai:
+    model: gpt-6.2
+    fallback_model: gpt-6.1-sol
+    reasoning_effort: medium
+    max_output_tokens: 2048
+    retries: 1
+  qwen_vllm:
+    model_id: Qwen/Qwen3.8-27B
+    revision: 1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
+    base_url: null  # set e.g. http://127.0.0.1:8000/v1 for OpenAI-compatible vLLM server, or null for in-process vLLM
+    temperature: 0.2
+    max_tokens: 2048
+    dtype: bfloat16
+    max_model_len: 16384
+    gpu_memory_utilization: 0.9
+    retries: 1
+
+dual_frequency:
+  replan_interval_s: 2.0
+  emergency_clearance_m: 1.5
+  attention_threshold: 0.5
+
+weight_pool:
+  balanced:
+    w_tracking: 1.0
+    w_action: 1.0
+    w_smooth: 1.0
+    w_safety: 1.0
+  tracking_priority:
+    w_tracking: 2.5
+    w_action: 0.6
+    w_smooth: 1.0
+    w_safety: 1.2
+  safety_priority:
+    w_tracking: 0.7
+    w_action: 1.8
+    w_smooth: 1.5
+    w_safety: 4.0
+  action_override:
+    w_tracking: 0.4
+    w_action: 4.5
+    w_smooth: 1.8
+    w_safety: 3.0
+  smooth_cruise:
+    w_tracking: 1.2
+    w_action: 0.8
+    w_smooth: 3.0
+    w_safety: 1.5
+
+cache:
+  path: data/v2/language_mpc_cache.json
+
+spend:
+  ledger_path: data/v2/language_mpc_spend.jsonl
+  cap_usd: 25.0
+  pricing_usd_per_1m_tokens:
+    gpt-6.2: {input: 2.50, output: 10.00}
+    gpt-6.1-sol: {input: 2.00, output: 8.00}
+    Qwen/Qwen3.8-27B: {input: 0.00, output: 0.00}
