@@ -1,0 +1,22 @@
+# Objectives as Policies (OaP, arXiv:2611.18298) with local Qwen3.8-27B-FP8 via vLLM
+baseline: oap
+variant: "OaP Qwen3.8-27B-FP8 local vLLM (self-review enabled, max 2 feedback rounds)"
+backend: vllm_qwen
+model: Qwen/Qwen3.8-27B-FP8
+base_url: http://localhost:8000/v1
+api_key: EMPTY
+temperature: 0.2
+max_tokens: 4096
+guided_json: true
+
+self_review: true
+max_rounds: 2
+format_repairs: 1
+early_stop_on_clean_pass: true
+n_snapshots: 6
+compact_scene: true
+
+plan_seeds: [100, 101]
+eval_seeds: [0, 1, 2, 3, 4]
+
+cache_path: data/v2/oap_qwen_cache.json
