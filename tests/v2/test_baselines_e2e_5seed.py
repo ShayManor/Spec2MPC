@@ -5,7 +5,6 @@ import ast
 import json
 import subprocess
 import sys
-import types
 from pathlib import Path
 
 import pytest
@@ -18,7 +17,6 @@ from spec2mpc.baselines.registry import (
     PLAN_SEEDS,
     STANDARD_EPISODE_KEYS,
     EpisodeResult,
-    build_baseline_adapter,
     format_summary_table,
     get_baseline_spec,
     list_baselines,
@@ -108,16 +106,22 @@ def test_registry_covers_all_six_baseline_categories():
         resolve_baseline_names("oap_gpt62,not_real")
 
 
-def test_registry_lazy_capability_probe_does_not_crash():
+def test_registry_probe_all_six_baselines_and_symbols_resolved():
     caps = probe_all_baselines(REPO_ROOT)
     assert set(caps) == set(BASELINE_REGISTRY)
     for key, info in caps.items():
+        spec = get_baseline_spec(key)
         assert info["key"] == key
-        assert isinstance(info["available"], bool)
-        assert isinstance(info["available_adapters"], list)
-    # finetuned_vla is already present in spec2mpc/baselines/vla_v2
-    assert caps["finetuned_vla"]["available"] is True
-    assert "VLAExecutor" in caps["finetuned_vla"]["available_adapters"]
+        assert info["available"] is True, f"{key} unavailable: {info['errors']}"
+        assert not info["missing_modules"], f"{key} missing modules: {info['missing_modules']}"
+        assert set(spec.adapter_symbols).issubset(set(info["available_adapters"])), (
+            f"{key} missing adapters: {set(spec.adapter_symbols) - set(info['available_adapters'])}"
+        )
+        assert info["existing_configs"] == info["expected_configs"], (
+            f"{key} missing configs: {info['expected_configs']}"
+        )
+        for sym in spec.adapter_symbols:
+            assert spec.resolve_adapter(sym) is not None
 
 
 def test_seed_constants_and_disjointness_validation():
@@ -167,7 +171,7 @@ def test_wilson_ci_and_suite_summary_plain_english():
             api_cost_usd=0.005,
             tokens_in=500,
             tokens_out=200,
-            metadata={"max_rounds": 3, "reasoning_effort": "high", "planning_seeds": "100,101"},
+            metadata={"max_rounds": 3, "reasoning_effort": "high", "evaluation_seed": s},
         )
         for s in EVAL_SEEDS
     ]
@@ -187,6 +191,7 @@ def test_wilson_ci_and_suite_summary_plain_english():
     assert s.total_tokens_out == 1000
     assert "max rounds=3" in s.parameter_summary
     assert "reasoning effort=high" in s.parameter_summary
+    assert "evaluation seed" not in s.parameter_summary
 
     table = format_summary_table(summaries)
     assert "oap_gpt62" in table
@@ -195,49 +200,24 @@ def test_wilson_ci_and_suite_summary_plain_english():
     assert "0,1,2,3,4" in table
 
 
-def test_real_module_dispatch_via_monkeypatched_adapter(monkeypatch: pytest.MonkeyPatch):
-    fake_oap = types.ModuleType("spec2mpc.baselines.oap")
-
-    class _FakeOaPAdapter:
-        def __init__(self, variant: str = "oap_gpt62", live: bool = False):
-            self.variant = variant
-            self.live = live
-
-        @classmethod
-        def from_smoke(cls, variant: str = "oap_gpt62", live: bool = False):
-            return cls(variant=variant, live=live)
-
-        def run_episode(self, *, task, scene, benchmark: str, seed: int) -> dict:
-            return {
-                "baseline": self.variant,
-                "variant": "OpenAI GPT-6.2 Sol, max 3 draft-review-refine rounds",
-                "benchmark": benchmark,
-                "episode_id": f"smoke_{benchmark}_ep00",
-                "seed": seed,
-                "success": True,
-                "final_success": True,
-                "score": 0.95,
-                "collisions": 0,
-                "min_clearance_m": 0.31,
-                "wall_s": 0.02,
-                "api_cost_usd": 0.0,
-                "tokens_in": 120,
-                "tokens_out": 45,
-                "metadata": {"adapter_source": "mocked_oap_module", "max_rounds": 3},
-            }
-
-    fake_oap.OaPBaselineAdapter = _FakeOaPAdapter
-    monkeypatch.setitem(sys.modules, "spec2mpc.baselines.oap", fake_oap)
-
-    built = build_baseline_adapter("oap_gpt62", variant="oap_gpt62", live=False)
-    assert isinstance(built, _FakeOaPAdapter)
-
-    ep = runner.run_one_smoke_episode("oap_gpt62", "barn", 3, live=False)
-    assert ep.baseline == "oap_gpt62"
-    assert ep.seed == 3
-    assert ep.success is True
-    assert ep.tokens_in == 120
-    assert ep.metadata["adapter_source"] == "mocked_oap_module"
+def test_real_merged_adapter_execution_across_all_six_baselines(tmp_path: Path):
+    expected_prefixes = {
+        "oap_gpt62": "spec2mpc.baselines.oap:OaPBaselineAdapter",
+        "oap_qwen": "spec2mpc.baselines.oap:OaPBaselineAdapter",
+        "language_mpc": "spec2mpc.baselines.language_mpc:LanguageMPCBaselineAdapter",
+        "learned_specialist": "spec2mpc.baselines.learned_specialists:",
+        "classical_specialist": "spec2mpc.baselines.classical_specialists:",
+        "finetuned_vla": "spec2mpc.baselines.vla_v2:",
+    }
+    for key, prefix in expected_prefixes.items():
+        ep = runner.run_one_smoke_episode(key, "barn", 3, live=False, scratch_dir=tmp_path)
+        assert ep.baseline == key
+        assert ep.seed == 3
+        src = str(ep.metadata.get("adapter_source", ""))
+        assert src.startswith(prefix), f"{key} did not invoke real adapter: {src!r}"
+        assert "mock_offline_smoke" not in src
+        assert "imported_module_smoke" not in src
+        assert "harness_lightweight_sim_fallback" not in src
 
 
 def test_cli_smoke_five_seeds_and_resume_safety(tmp_path: Path):
@@ -275,6 +255,11 @@ def test_cli_smoke_five_seeds_and_resume_safety(tmp_path: Path):
         assert set(norm.keys()) == set(STANDARD_EPISODE_KEYS)
         assert norm["seed"] in EVAL_SEEDS
         assert norm["seed"] not in PLAN_SEEDS
+        src = str(norm["metadata"].get("adapter_source", ""))
+        assert src.startswith("spec2mpc.baselines."), f"Unexpected adapter_source: {src!r}"
+        assert "fallback" not in src
+        assert "mock_offline_smoke" not in src
+        assert "imported_module_smoke" not in src
         seen_keys.add((norm["baseline"], norm["benchmark"], norm["episode_id"], norm["seed"]))
     assert len(seen_keys) == expected_count
 
@@ -333,7 +318,10 @@ def test_cli_check_training_ready_does_not_train(tmp_path: Path):
     assert report["eval_seeds"] == [0, 1, 2, 3, 4]
     assert report["plan_seeds"] == [100, 101]
     assert report["checks"]["finetuned_vla"]["dataset_roundtrip_ok"] is True
-    assert "learned_specialist" in report["checks"]
+    assert report["checks"]["finetuned_vla"]["status"] == "ready"
+    assert report["checks"]["finetuned_vla"]["train_prep_smoke_result"]["ok"] is True
+    assert report["checks"]["learned_specialist"]["status"] == "ready"
+    assert report["checks"]["learned_specialist"]["readiness_report"]["training_executed"] is False
 
 
 def test_ast_zero_rubric_leakage_and_no_test_cards_reference():
@@ -343,7 +331,16 @@ def test_ast_zero_rubric_leakage_and_no_test_cards_reference():
         for p in sorted(baselines_dir.rglob("*.py"))
         if p.relative_to(REPO_ROOT).as_posix() not in LEGACY_BASELINE_RELPATHS
     ]
-    assert (baselines_dir / "registry.py") in new_baseline_files
+    expected_new = {
+        "spec2mpc/baselines/registry.py",
+        "spec2mpc/baselines/oap.py",
+        "spec2mpc/baselines/language_mpc.py",
+        "spec2mpc/baselines/learned_specialists.py",
+        "spec2mpc/baselines/classical_specialists.py",
+        "spec2mpc/baselines/vla_v2/smolvla.py",
+        "spec2mpc/baselines/vla_v2/train_prep.py",
+    }
+    assert expected_new.issubset({p.relative_to(REPO_ROOT).as_posix() for p in new_baseline_files})
 
     violations: list[str] = []
     for py_path in new_baseline_files:
@@ -354,6 +351,7 @@ def test_ast_zero_rubric_leakage_and_no_test_cards_reference():
     files_to_scan = [
         *new_baseline_files,
         REPO_ROOT / "scripts" / "v2" / "run_baselines_5seed.py",
+        REPO_ROOT / "scripts" / "v2" / "train_learned_specialists.py",
         Path(__file__).resolve(),
     ]
     literal_hits = [
