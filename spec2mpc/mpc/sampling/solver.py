@@ -17,15 +17,25 @@ import numpy as np
 import yaml
 from mujoco import mjx
 
-from spec2mpc.core import Program, RobotSpec, Scene, load_family_config
+from spec2mpc.core import Entity, Program, RobotSpec, Scene, Stage, Term, load_family_config
 from spec2mpc.mpc.sampling.adapter import clip_term, physical_limits, stage_limits
 from spec2mpc.mpc.sampling.costs import BUILDERS, NON_COST_TERMS, Ctx, entity_ids
 from spec2mpc.mpc.sampling.stages import (ARM_LIKE, GROUND_FAMILIES, Frames, Until, foot_frames, gripper_actuators,
-                                          hold_ctrl, resolve_frames, root_body)
+                                          footprint_circles, footprint_radius, hold_ctrl, link_points,
+                                          resolve_frames, root_body)
 
 Status = Literal["running", "done", "timeout", "invalid_reference", "floor_clip"]
 CFG_PATH = Path(__file__).parent.parent.parent.parent / "configs" / "v2" / "mpc" / "sampling.yaml"
 TERMINAL = ("done", "timeout", "invalid_reference")
+# legged stop command after the last stage: stand still with every foot down, balanced (Task 16; passive PD to
+# the standing pose lets h1 fall, Task 15 defect 4)
+HOLD_STAGE = Stage([Term("velocity_to", ["base"], {}), Term("balance", [], {}), Term("gait", ["stand"], {})],
+                   Term("timeout", [], {"t_s": 1e9}))
+# quadrotor stop command: hover in place (the latched gravity-cancel thrust drops skydio_x2, Task 15 defect 3) at
+# the base position of the stop (STOP_POSE), so the final pose a card judges does not drift
+STOP_POSE = "_stop_pose"
+HOVER_STAGE = Stage([Term("velocity_to", ["base"], {}), Term("pose_to", ["base", STOP_POSE], {})],
+                    Term("timeout", [], {"t_s": 1e9}))
 
 
 def load_cfg(family: str) -> dict:
@@ -38,7 +48,8 @@ def load_cfg(family: str) -> dict:
 def with_floor(robot: RobotSpec) -> mujoco.MjModel:
     # the robot model with its randomized params (Task 3 apply_params, as build_model does) on a floor plane
     from spec2mpc.robots.v2 import apply_params
-    spec = mujoco.MjSpec.from_file(robot.mjcf_path)
+    from spec2mpc.robots.v2.registry import robot_mjspec
+    spec = robot_mjspec(robot.mjcf_path)
     spec.worldbody.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[50, 50, 0.1])
     return apply_params(spec.compile(), robot.params)
 
@@ -64,9 +75,18 @@ def planning_model(robot: RobotSpec) -> mujoco.MjModel:
         fr = resolve_frames(m, robot)
         keep_geoms = {i for k, i, n in zip(fr.kinds, fr.ids, fr.names) if k == "geom" and "foot" in n}
         keep_bodies = {i for k, i, n in zip(fr.kinds, fr.ids, fr.names) if k == "body" and "foot" in n}
+        keep_bodies |= {int(m.site_bodyid[i]) for k, i, n in zip(fr.kinds, fr.ids, fr.names)
+                        if k == "site" and "foot" in n}  # g1 names its feet by sites
+        self_col = bool(cfg.get("plan_self_collision", False))  # limbs collide with each other (bit 2), not floor
         for g in range(m.ngeom):
             floor = m.geom_type[g] == mujoco.mjtGeom.mjGEOM_PLANE
-            if not (floor or g in keep_geoms or m.geom_bodyid[g] in keep_bodies):
+            foot = g in keep_geoms or m.geom_bodyid[g] in keep_bodies
+            limb = (self_col and not floor and (m.geom_contype[g] or m.geom_conaffinity[g])
+                    and m.geom_type[g] != mujoco.mjtGeom.mjGEOM_CYLINDER  # MJX lacks some cylinder pairs
+                    and m.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH)  # g1's mesh pairs exhaust GPU memory
+            if limb:
+                m.geom_contype[g], m.geom_conaffinity[g] = (3, 3) if foot else (2, 2)
+            elif not (floor or foot):
                 m.geom_contype[g], m.geom_conaffinity[g] = 0, 0
     return m
 
@@ -91,6 +111,34 @@ def _actuated_joints(m: mujoco.MjModel, i: int) -> list[int]:
     return [tid] if int(m.actuator_trntype[i]) == int(mujoco.mjtTrn.mjTRN_JOINT) else []
 
 
+def gripper_opens_high(m: mujoco.MjModel, i: int) -> bool:
+    # does a higher control open gripper actuator i? A servo's target rises with its control; the fingers open at
+    # the high end iff they sit farther apart with the joints at the end of their range that raises the target
+    # (panda: fingers slide apart; xarm7: the driver joints close the fingers as they rise)
+    tid, d = int(m.actuator_trnid[i, 0]), mujoco.MjData(m)
+    js = _actuated_joints(m, i)
+    tendon = int(m.actuator_trntype[i]) == int(mujoco.mjtTrn.mjTRN_TENDON)
+    coef = {int(m.wrap_objid[k]): float(m.wrap_prm[k]) for k in range(m.tendon_adr[tid], m.tendon_adr[tid]
+                                                                       + m.tendon_num[tid])} if tendon else {}
+    bodies = [b for b in range(m.nbody) if any(_in_subtree(m, b, int(m.jnt_bodyid[j])) for j in js)]
+    spread = []
+    for high in (False, True):
+        d.qpos[:] = m.qpos0
+        for j in js:
+            up = (coef.get(j, 1.0) * float(m.actuator_gear[i, 0]) > 0) == high
+            d.qpos[m.jnt_qposadr[j]] = m.jnt_range[j, 1 if up else 0]
+        mujoco.mj_kinematics(m, d)
+        p = d.xpos[bodies]  # [B, 3]
+        spread.append(float(np.max(np.linalg.norm(p[:, None] - p[None], axis=-1), initial=0.0)))
+    return spread[1] >= spread[0]  # a tie (one finger body) keeps the high-is-open convention
+
+
+def _in_subtree(m: mujoco.MjModel, b: int, root: int) -> bool:
+    while b > 0 and b != root:
+        b = int(m.body_parentid[b])
+    return b == root
+
+
 class SamplingMPC:
     def __init__(self, robot: RobotSpec, horizon_steps: int | None = None, n_samples: int | None = None,
                  method: Literal["ps", "mppi", "cem"] = "ps", *, model: mujoco.MjModel | None = None,
@@ -104,18 +152,37 @@ class SamplingMPC:
         rate = float(robot.runtime.get("control_rate_hz", self.cfg["control_rate_hz"]))
         self.n_sub = max(1, round(1.0 / (rate * self.m.opt.timestep)))
         self.dt = self.n_sub * self.m.opt.timestep  # control period, s
-        self.H = int(horizon_steps or max(2, round(robot.runtime.get("horizon_s", self.cfg["horizon_s"]) / self.dt)))
+        # legged families (cfg pd): knots are joint position targets and the PD torque runs at the sim rate, so a
+        # control step is one sim step and the planner replans once per planning period (_pdt, _psub sim steps)
+        self.pd = self.cfg.get("pd")
+        self._psub, self._pdt = self.n_sub, self.dt
+        if self.pd:
+            self.n_sub, self.dt = 1, self.m.opt.timestep
+        self.H = int(horizon_steps or max(2, round(robot.runtime.get("horizon_s", self.cfg["horizon_s"]) / self._pdt)))
         self.K = max(2, min(int(self.cfg["n_knots"]), self.H))
-        tk = np.linspace(0.0, (self.H - 1) * self.dt, self.K)
+        tk = np.linspace(0.0, (self.H - 1) * self._pdt, self.K)
         self._tk = tk
-        self.B = _interp_matrix(np.arange(self.H) * self.dt, tk)  # [H, K]
-        self.S = _interp_matrix(tk + self.dt, tk)  # [K, K] knot shift by one control period
+        self.B = _interp_matrix(np.arange(self.H) * self._pdt, tk)  # [H, K]
+        self.S = _interp_matrix(tk + self._pdt, tk)  # [K, K] knot shift by one planning period
         lim = self.m.actuator_ctrllimited.astype(bool)
         self.lo = np.where(lim, self.m.actuator_ctrlrange[:, 0], -1.0)
         self.hi = np.where(lim, self.m.actuator_ctrlrange[:, 1], 1.0)
         self.frames: Frames = resolve_frames(self.m, robot)
+        # clearance is measured from the base frame point: pad its margin by the body's footprint radius
+        self.clear_pad = footprint_radius(robot) if self.cfg.get("footprint_pad") else 0.0
+        if self.cfg.get("footprint_pad") and "base" in robot.frames:
+            # user-approved 2026-11-08: the clearance cost measures from circles covering the footprint box (turned
+            # with the base) instead, so the margin pads by their radius
+            pts, self.clear_pad = footprint_circles(robot)
+            self.cfg = dict(self.cfg, footprint_pts=pts)
+        # T48d: spheres on the distal links (clear_links) that clearance(robot, ...) also keeps clear
+        lp = link_points(self.m, robot)
+        self.links: Frames | None = lp[0] if lp else None
+        if lp:
+            self.cfg = dict(self.cfg, link_pts=lp[1:])
         self.feet = foot_frames(robot.frames)
         self.gripper = gripper_actuators(self.m, robot.actuators) if robot.family in ARM_LIKE else []
+        self._open_hi = np.array([i not in self.gripper or gripper_opens_high(self.m, i) for i in range(self.m.nu)])
         self.root = root_body(self.m)
         self.phys = physical_limits(robot, self.cfg["nominal_limits"])
         # joints the speed limit covers: actuated hinge and slide joints, not wheels (the base speed covers them)
@@ -127,9 +194,34 @@ class SamplingMPC:
         if self.gripper:  # finger joints are not arm joints for the speed limit
             g = {int(self.m.jnt_dofadr[j]) for i in self.gripper for j in _actuated_joints(self.m, i)}
             self.arm_dofs = np.array([i for i in self.arm_dofs if i not in g], np.int32)
+        if robot.family in ARM_LIKE and "ee" in robot.frames and (self.cfg.get("hold_lever_ref_m")
+                                                                  or self.cfg.get("hold_null_frac")):
+            self._hold_setup(robot)
         bias = self.m.actuator_biasprm
         self._pos_act = ((self.m.actuator_biastype == mujoco.mjtBias.mjBIAS_AFFINE) & (bias[:, 1] < 0)
                          & (self.m.actuator_trntype == mujoco.mjtTrn.mjTRN_JOINT))  # [nu] joint position servos
+        # position servos without ctrlrange (continuous joints, e.g. kinova_gen3): bound targets by the joint range, else ±2π
+        sj = np.where(self.m.actuator_trntype == mujoco.mjtTrn.mjTRN_JOINT, self.m.actuator_trnid[:, 0], 0)  # rotors: site
+        free = self._pos_act & ~lim
+        jlim = self.m.jnt_limited[sj].astype(bool)
+        self.lo = np.where(free, np.where(jlim, self.m.jnt_range[sj, 0], -2 * np.pi), self.lo)
+        self.hi = np.where(free, np.where(jlim, self.m.jnt_range[sj, 1], 2 * np.pi), self.hi)
+        # PD actuators: joint torque motors driven toward a joint target, tau = kp (target - q) - kd qdot
+        self._pd = ((self.m.actuator_biastype == mujoco.mjtBias.mjBIAS_NONE)
+                    & (self.m.actuator_trntype == mujoco.mjtTrn.mjTRN_JOINT) & bool(self.pd))  # [nu]
+        jid = np.where(self._pd, self.m.actuator_trnid[:, 0], 0)
+        self._pd_q, self._pd_v = self.m.jnt_qposadr[jid], self.m.jnt_dofadr[jid]  # [nu] each
+        self._tlo, self._thi, self._stand = self.lo, self.hi, np.zeros(self.m.nu)  # target bounds, standing targets
+        if self.pd:
+            self._kp = np.maximum(np.abs(self.lo), np.abs(self.hi)) / float(self.pd["stiffness_rad"])  # [nu]
+            self._kd = self._kp * float(self.pd["damping_s"])
+            jl = self._pd & self.m.jnt_limited[jid].astype(bool)
+            self._tlo = np.where(jl, self.m.jnt_range[jid, 0], np.where(self._pd, -np.pi, self.lo))
+            self._thi = np.where(jl, self.m.jnt_range[jid, 1], np.where(self._pd, np.pi, self.hi))
+            q = self.m.key_qpos[0] if self.m.nkey else self.m.qpos0  # nominal standing pose
+            # position servos (g1, spot) hold the standing pose too, not joint zero
+            self._stand = np.where(self._pd, q[self._pd_q], np.where(self._pos_act, q[self.m.jnt_qposadr[sj]], 0.0))
+        self._since = 0  # control steps since the last plan
         self.key = jax.random.PRNGKey(seed)
         self._plans: dict[Any, Any] = {}
         self.program: Program | None = None
@@ -138,13 +230,54 @@ class SamplingMPC:
         self.t_s = 0.0
         self._nominal: np.ndarray | None = None
         self._stop: np.ndarray | None = None
+        self._fixed, self._fixed_val = np.zeros(self.m.nu, bool), np.zeros(self.m.nu)  # gripper pin of the stage
+
+    def _hold_setup(self, robot: RobotSpec) -> None:
+        # orientation-hold variants B and C: the arm joints the ee hangs from, the servo driving each, and the lever
+        # L from the last of them (its anchor) to the ee frame, fixed by the kinematic chain
+        m, d = self.m, mujoco.MjData(self.m)
+        mujoco.mj_kinematics(m, d)
+        ee = self.frames.ids[list(robot.frames).index("ee")]
+        kind = self.frames.kinds[list(robot.frames).index("ee")]
+        self._ee_body = int({"site": m.site_bodyid, "geom": m.geom_bodyid}[kind][ee]) if kind != "body" else ee
+        self._ee_pos = lambda dd: self.frames.pos(dd)[list(robot.frames).index("ee")]  # noqa: E731
+        chain, b = [], self._ee_body
+        while b > 0:
+            chain += [j for j in range(m.njnt) if m.jnt_bodyid[j] == b and m.jnt_dofadr[j] in self.arm_dofs]
+            b = int(m.body_parentid[b])
+        acts = [(i, int(m.jnt_dofadr[m.actuator_trnid[i, 0]])) for i in range(m.nu)
+                if m.actuator_trntype[i] == mujoco.mjtTrn.mjTRN_JOINT and m.actuator_trnid[i, 0] in chain]
+        self._null_acts = np.array([i for i, _ in acts], np.int32)  # [A] servos of the ee chain
+        self._null_dofs = np.array([v for _, v in acts], np.int32)  # [A] their dofs
+        self._lever_m = float(np.linalg.norm(self._ee_pos(d) - d.xanchor[chain[0]])) if chain else 0.0
+        ref = float(self.cfg.get("hold_lever_ref_m") or 0.0)
+        if ref and self._lever_m > ref:  # arms with a shorter lever keep their weight
+            self.cfg = dict(self.cfg, hold_rot_scale=min(1.0, (ref / self._lever_m) ** 2))
+
+    def _null_proj(self) -> np.ndarray | None:
+        # variant C: [nu, nu] map of a joint-space perturbation onto the null space of the ee rotation Jacobian
+        # (moves that translate the ee without turning it), scaled to keep the perturbation size; None when off
+        frac = float(self.cfg.get("hold_null_frac") or 0.0)
+        if not frac or not getattr(self, "_hold_rot", False) or not len(getattr(self, "_null_acts", ())):
+            return None
+        jr = np.zeros((3, self.m.nv))
+        mujoco.mj_jac(self.m, self.d, None, jr, self._ee_pos(self.d), self._ee_body)
+        J = jr[:, self._null_dofs]  # [3, A]
+        n = J.shape[1]
+        P = np.eye(n) - np.linalg.pinv(J) @ J  # [A, A] projector onto ker J
+        rank = max(n - np.linalg.matrix_rank(J), 1)
+        T = np.eye(self.m.nu)
+        T[np.ix_(self._null_acts, self._null_acts)] = P * np.sqrt(n / rank)
+        return T
 
     # ---- program and stages ----
 
     def set_program(self, program: Program, scene: Scene) -> None:
         self.program, self.stage_index, self.status, self.t_s = program, 0, "running", 0.0
         self.info = {"floor_clips": 0, "errors": []}
-        self._nominal, self._stop = None, None
+        self._nominal, self._stop, self._holding = None, None, False
+        # the gripper pin carries over from the previous program (hold the last command); reset_gripper() clears it
+        self._path_s: dict = {}  # path_progress made in this program, shared across its stages (Task 27)
         try:
             from spec2mpc.program.validate import validate  # Task 1
             errs = validate(program, self.robot, scene)
@@ -156,8 +289,18 @@ class SamplingMPC:
             return
         self._stage_ready = False
 
-    def _enter_stage(self, scene: Scene) -> None:
-        st = self.program.stages[self.stage_index]
+    def reset_gripper(self) -> None:
+        # a new episode: no gripper command yet, so the gripper is free until a gripper term pins it
+        self._fixed, self._fixed_val = np.zeros(self.m.nu, bool), np.zeros(self.m.nu)
+
+    def pad_clearance(self, t: Term) -> Term:
+        # a clipped clearance term with its margin widened by clear_pad (footprint_pad families)
+        if t.type != "clearance" or not self.clear_pad:
+            return t
+        return type(t)(t.type, t.args, {**t.params, "margin_m": t.params.get("margin_m", 0.0) + self.clear_pad})
+
+    def _enter_stage(self, scene: Scene, st: Stage | None = None) -> None:
+        st = st or self.program.stages[self.stage_index]
         mujoco.mj_kinematics(self.m, self.d)
         fpos, fmat = self.frames.pos(self.d), self.frames.mat(self.d)
         lims, clipped = stage_limits(st, self.robot)
@@ -165,12 +308,12 @@ class SamplingMPC:
         for t in st.terms:
             t, c = clip_term(t, self.robot)
             clipped |= c
-            terms.append(t)
+            terms.append(self.pad_clearance(t))
         if clipped:
             self.info["floor_clips"] += 1
             self.status = "floor_clip"
         cfg = dict(self.cfg, vmax=self.phys["base_speed_mps"])
-        ctx = Ctx(list(self.robot.frames), scene, fpos, fmat, cfg, self.dt, self.feet,
+        ctx = Ctx(list(self.robot.frames), scene, fpos, fmat, cfg, self._pdt, self.feet,
                   self.robot.family in GROUND_FAMILIES, float(self.d.xpos[self.root][2]))
         self._fns, self._srcs = [], []
         for t in terms:
@@ -179,14 +322,18 @@ class SamplingMPC:
             fn, srcs = BUILDERS[t.type](t, ctx)
             self._fns.append(fn)
             self._srcs.append(srcs)
-        self._until = Until(st.until, self.frames, self.gripper)
+        self._hold_rot = any(t.type == "relative_pose" and t.args[0] == "ee"  # variant C: an ee orientation hold
+                             and t.params.get("w_rot", self.cfg["weights"]["relative_rot"]) > 0 for t in terms)
+        self._until = Until(st.until, self.frames, self.gripper, self._path_s)
         self._t_stage0 = self.t_s
-        # fixed actuators: a gripper term pins the gripper actuators open or closed
-        self._fixed = np.zeros(self.m.nu, bool)
-        self._fixed_val = np.zeros(self.m.nu)
+        # fixed actuators: a gripper term pins the gripper actuators open or closed; a stage without one keeps the
+        # last pin, so the gripper holds its last commanded state
+        if any(t.type == "gripper" for t in terms):
+            self._fixed = np.zeros(self.m.nu, bool)
+            self._fixed_val = np.zeros(self.m.nu)
         for t in terms:
             if t.type == "gripper" and self.gripper:
-                v = self.hi if t.args[0] == "open" else self.lo
+                v = np.where(self._open_hi == (t.args[0] == "open"), self.hi, self.lo)
                 if t.args[0] == "hold":
                     v = np.asarray(self.d.ctrl, np.float64)
                 self._fixed[self.gripper] = True
@@ -219,29 +366,39 @@ class SamplingMPC:
     def _features(self, d) -> dict:
         return {"fpos": self.frames.pos(d), "fmat": self.frames.mat(d), "qpos": d.qpos, "qvel": d.qvel,
                 "ctrl": d.ctrl, "force": d.actuator_force, "base_pos": d.xpos[self.root],
-                "base_mat": d.xmat[self.root].reshape(3, 3), "com": d.subtree_com[self.root], "t": d.time}
+                "base_mat": d.xmat[self.root].reshape(3, 3), "com": d.subtree_com[self.root], "t": d.time} | (
+            {"lpos": self.links.pos(d), "lmat": self.links.mat(d)} if self.links else {})
 
     def _build_plan(self, fns: list):
-        mx, n_sub, B = self.mx, self.n_sub, jnp.asarray(self.B, jnp.float32)
+        mx, n_sub, B = self.mx, self._psub, jnp.asarray(self.B, jnp.float32)
         dx0 = mjx.make_data(mx)
         w = self.cfg["weights"]
         arm = self.robot.family in ARM_LIKE
         ground = self.robot.family not in ("arm",)
         arm_dofs = jnp.asarray(self.arm_dofs)
-        dt = self.dt
+        dt = self._pdt
         method, N = self.method, self.n_samples
         temp, iters = float(self.cfg["temperature"]), int(self.cfg["cem_iters"])
         n_elite = max(2, int(self.cfg["cem_elite_frac"] * N))
+        n_null = round(float(self.cfg.get("hold_null_frac") or 0.0) * (N - 2))  # variant C samples
         feats = self._features
+
+        pd, kp, kd = jnp.asarray(self._pd), jnp.asarray(getattr(self, "_kp", 0.0)), jnp.asarray(getattr(self, "_kd", 0.0))
+        pq, pv = jnp.asarray(self._pd_q), jnp.asarray(self._pd_v)
+        tlo, thi = jnp.asarray(self._lo), jnp.asarray(self._hi)  # this stage's torque range (limit terms key the plan)
+
+        def sim_step(d, u):  # PD actuators: u is the joint target and the torque is recomputed every sim step
+            if self.pd:
+                u = jnp.where(pd, jnp.clip(kp * (u - d.qpos[pq]) - kd * d.qvel[pv], tlo, thi), u)
+            return mjx.step(mx, d.replace(ctrl=u))
 
         def rollout(d, U):  # U [H, nu] -> features [H, ...]
             def ctrl_step(d, u):
-                d = d.replace(ctrl=u)
-                d = jax.lax.fori_loop(0, n_sub, lambda i, d: mjx.step(mx, d), d)
+                d = jax.lax.fori_loop(0, n_sub, lambda i, d: sim_step(d, u), d)
                 return d, feats(d)
             return jax.lax.scan(ctrl_step, d, U)[1]
 
-        pos_act = jnp.asarray(self._pos_act)
+        pos_act = jnp.asarray(self._pos_act | self._pd)
 
         def cost(knots, d, f0, dyn, lim, fixed, fixed_val, hold):
             U = jnp.where(fixed, fixed_val, B @ knots)  # [H, nu]
@@ -259,14 +416,19 @@ class SamplingMPC:
                 viol += jnp.sum(jnp.maximum(tilt - lim["tilt"], 0.0))
             return c + w["violation"] * viol
 
-        def plan(qpos, qvel, t, nominal, hold, key, dyn, lim, fixed, fixed_val, lo, hi, sigma):
+        def plan(qpos, qvel, t, nominal, hold, key, dyn, lim, fixed, fixed_val, lo, hi, sigma, proj=None):
             d = mjx.forward(mx, dx0.replace(qpos=qpos, qvel=qvel, time=t))
             f0 = feats(d)
-            score = jax.vmap(lambda k: cost(k, d, f0, dyn, lim, fixed, fixed_val, hold))
+            # a diverged rollout (NaN state) never wins: argmin would pick a NaN cost
+            score = lambda K: jnp.nan_to_num(jax.vmap(lambda k: cost(k, d, f0, dyn, lim, fixed, fixed_val, hold))(K),
+                                             nan=jnp.inf)  # noqa: E731
 
             def sample(key, mean, std, n):
                 eps = jax.random.normal(key, (n,) + mean.shape)
-                return jnp.clip(mean + std * eps, lo, hi)
+                if proj is None:
+                    return jnp.clip(mean + std * eps, lo, hi)
+                dq = (std * eps).at[:n_null].set(jnp.einsum("uv,nkv->nku", proj, (std * eps)[:n_null]))  # C
+                return jnp.clip(mean + dq, lo, hi)
 
             if method == "cem":
                 def body(i, carry):
@@ -299,10 +461,37 @@ class SamplingMPC:
 
     def stop_control(self) -> np.ndarray:
         # latched at the first stop: servos keep the targets of that moment, so the robot comes to rest
+        if self.pd:  # PD actuators hold the standing pose
+            return self._pd_torque(self.d.qpos, self.d.qvel, self._stand)
         if self._stop is None:
             mujoco.mj_forward(self.m, self.d)
-            self._stop = hold_ctrl(self.m, self.d)
+            self._stop = np.where(self._fixed, self._fixed_val,
+                                  hold_ctrl(self.m, self.d, bool(self.cfg.get("servo_gravity_hold", False))))
+        kv = float(self.cfg.get("base_hold_kv", 0.0))
+        if kv:  # T50c: the wheel motors servo the wheels to zero velocity (in place of hold_ctrl's least-squares
+            # gravity torque, which pushes a wheeled base), so the base does not creep in the settle
+            mujoco.mj_forward(self.m, self.d)
+            w = self._wheel_motors()
+            u = self._stop.copy()
+            u[w] = np.clip(-kv * self.d.actuator_velocity[w], self.lo[w], self.hi[w])
+            return u
         return self._stop.copy()
+
+    def _wheel_motors(self) -> np.ndarray:
+        # [nu] bool: motor actuators (no bias) whose transmission moves a wheel joint
+        wheel = np.zeros(self.m.nv, bool)
+        for j in range(self.m.njnt):
+            if "wheel" in (self.m.joint(j).name or "").lower():
+                wheel[self.m.jnt_dofadr[j]] = True
+        M = np.zeros((self.m.nu, self.m.nv))
+        mujoco.mju_sparse2dense(M, self.d.actuator_moment, self.d.moment_rownnz, self.d.moment_rowadr,
+                                self.d.moment_colind)
+        return (self.m.actuator_biastype == mujoco.mjtBias.mjBIAS_NONE) & (np.abs(M[:, wheel]).sum(1) > 0)
+
+    def _pd_torque(self, qpos: np.ndarray, qvel: np.ndarray, target: np.ndarray) -> np.ndarray:
+        # [nu] PD torque toward target on PD actuators (clipped to this stage's range); others pass target through
+        tau = np.clip(self._kp * (target - qpos[self._pd_q]) - self._kd * qvel[self._pd_v], self._lo, self._hi)
+        return np.where(self._pd, tau, target)
 
     def _speeds(self, d: mujoco.MjData) -> tuple[float, float]:
         # (max joint speed over arm dofs, base linear speed) on the CPU model
@@ -342,6 +531,8 @@ class SamplingMPC:
             self.t_s += self.dt
 
     def _step(self, qpos: np.ndarray, qvel: np.ndarray, scene: Scene) -> np.ndarray:
+        if self._plans_hold() and self.program is not None and self.status in ("done", "timeout"):
+            return self._hold(qpos, qvel, scene)
         if self.program is None or self.status in TERMINAL:
             return self.stop_control()
         for _ in range(len(self.program.stages) + 1):
@@ -364,12 +555,40 @@ class SamplingMPC:
             last = self.stage_index == len(self.program.stages) - 1
             if last:
                 self.status = "timeout" if self._until.term.type == "timeout" else "done"
-                return self.stop_control()
+                return self._hold(qpos, qvel, scene) if self._plans_hold() else self.stop_control()
             self.stage_index += 1
             self._stage_ready = False
             self._nominal = None
+        return self._control(qpos, qvel, scene)
+
+    def _plans_hold(self) -> bool:
+        # legged robots and quadrotors plan their stop command; the others latch hold_ctrl
+        return bool(self.pd) or self.robot.family == "quadrotor"
+
+    def _hold(self, qpos: np.ndarray, qvel: np.ndarray, scene: Scene) -> np.ndarray:
+        # legged (HOLD_STAGE) or quadrotor (HOVER_STAGE) stop command, planned from the first stop on;
+        # the program's status stands
+        if self.robot.family == "quadrotor":
+            if not self._holding:
+                mujoco.mj_kinematics(self.m, self.d)
+                p = self.frames.pos(self.d)[list(self.robot.frames).index("base")]
+                self._stop_pose = Entity(STOP_POSE, STOP_POSE, "region", np.r_[p, 1.0, 0.0, 0.0, 0.0], None, None,
+                                         None)
+            scene = Scene([*scene.entities, self._stop_pose], scene.image, scene.t_s)
+        if not self._holding:
+            status, self._holding, self._nominal = self.status, True, None
+            self._enter_stage(scene, HOVER_STAGE if self.robot.family == "quadrotor" else HOLD_STAGE)
+            self.status = status
+        return self._control(qpos, qvel, scene)
+
+    def _control(self, qpos: np.ndarray, qvel: np.ndarray, scene: Scene) -> np.ndarray:
+        # the active stage's control: plan, or (PD families, between plans) track the held target
+        if self.pd and self._nominal is not None and self._since < self._psub:  # between plans: PD on the target
+            self._since += 1
+            return self._filter(qpos, qvel, self._pd_torque(qpos, qvel, self._target),
+                                self._pd_torque(qpos, qvel, self._stand))
         mujoco.mj_forward(self.m, self.d)
-        hold = hold_ctrl(self.m, self.d)
+        hold = self._stand if self.pd else hold_ctrl(self.m, self.d)  # legged robots: torque motors only
         hold = np.where(self._fixed, self._fixed_val, hold)
         if self._nominal is None:
             self._nominal = np.broadcast_to(hold, (self.K, self.m.nu)).copy()
@@ -382,15 +601,40 @@ class SamplingMPC:
         # stay near the speed limit and improvements accumulate through the warm-started nominal
         sigma = np.where(self._pos_act, np.minimum(sigma, self._lim["joint_speed"] * float(self.cfg["servo_lead_s"])),
                          sigma)
+        lo, hi = np.where(self._pd, self._tlo, self._lo), np.where(self._pd, self._thi, self._hi)  # knot bounds
+        if self.pd:
+            sigma = np.where(self._pd, float(self.pd["noise_rad"]), sigma)
         f32 = lambda a: jnp.asarray(a, jnp.float32)  # noqa: E731
+        self._proj = self._null_proj()
         best, c = self._plan(f32(qpos), f32(qvel), f32(self.t_s), f32(self._nominal), f32(hold), k,
                              jax.tree_util.tree_map(f32, dyn), self._lim_plan, jnp.asarray(self._fixed),
-                             f32(self._fixed_val), f32(self._lo), f32(self._hi), f32(sigma))
+                             f32(self._fixed_val), f32(lo), f32(hi), f32(sigma),
+                             *([] if self._proj is None else [f32(self._proj)]))
         self._nominal = np.asarray(best, np.float64)
         self.info["cost"] = float(c)
         u = np.where(self._fixed, self._fixed_val, self.B[0] @ self._nominal)
-        u = np.clip(u, self._lo, self._hi)
+        u = np.clip(u, lo, hi)
+        if self.pd:
+            self._target, self._since = u, 1
+            return self._filter(qpos, qvel, self._pd_torque(qpos, qvel, u), self._pd_torque(qpos, qvel, hold))
         return self._filter(qpos, qvel, u, hold)
+
+
+_MJX_OK: dict[tuple, bool] = {}
+
+
+def mjx_supported(robot: RobotSpec, m: mujoco.MjModel | None = None) -> bool:
+    # can MJX hold and trace this planning model? (stretch: put_model mesh error; sawyer: cylinder-box pair
+    # missing; vx300s: TypeError while tracing). An abstract trace of one step, no compile; cached per model file
+    key = (robot.mjcf_path, robot.family)
+    if key not in _MJX_OK:
+        try:
+            mx = mjx.put_model(m if m is not None else planning_model(robot))
+            jax.eval_shape(mjx.step, mx, mjx.make_data(mx))
+            _MJX_OK[key] = True
+        except (NotImplementedError, IndexError, ValueError, TypeError):
+            _MJX_OK[key] = False
+    return _MJX_OK[key]
 
 
 def make_solver(robot: RobotSpec, **kw) -> SamplingMPC | Any:
@@ -399,5 +643,16 @@ def make_solver(robot: RobotSpec, **kw) -> SamplingMPC | Any:
     if solver == "kart_mpcc":
         from spec2mpc.mpc.sampling.kart import KartMPCC as K
         return K(robot, **kw)
+    if load_cfg(robot.family).get("pd") and load_cfg(robot.family).get("legged_solver", "mpc") == "hier":
+        from spec2mpc.mpc.sampling.hier import HierMPC, has_policy  # Task 21 opt-in
+        if has_policy(robot):
+            return HierMPC(robot, seed=kw.get("seed", 0))
+    if kw.get("method", "ps") == "ps" and not load_cfg(robot.family).get("pd") \
+            and not mjx_supported(robot, kw.get("model")):
+        # robots MJX cannot run: the same predictive-sampling planner with its rollouts on CPU MuJoCo (the
+        # oracle's backend, spec2mpc/oracle/batch.py)
+        from spec2mpc.oracle.batch import Batcher, OracleMPC
+        kw = {k: v for k, v in kw.items() if k not in ("method", "model")}
+        return OracleMPC(robot, Batcher(robot, plan_coarse=False, backend="cpu"), **kw)
     return SamplingMPC(robot, **kw)
 

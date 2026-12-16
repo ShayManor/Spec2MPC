@@ -109,6 +109,7 @@ class KartMPCC:
     def set_program(self, program: Program, scene: Scene) -> None:
         self.program, self.stage_index, self.status, self.t_s = program, 0, "running", 0.0
         self.info = {"floor_clips": 0, "errors": []}
+        self._path_s: dict = {}  # path_progress made in this program, shared across its stages (Task 27)
         try:
             from spec2mpc.program.validate import validate  # Task 1
             errs = validate(program, self.robot, scene)
@@ -132,7 +133,7 @@ class KartMPCC:
 
     def _enter_stage(self, x: np.ndarray, scene: Scene) -> None:
         st = self.program.stages[self.stage_index]
-        self._until = Until(st.until, self.frames, [])
+        self._until = Until(st.until, self.frames, [], self._path_s)
         self._t_stage0 = self.t_s
         term = next(t for t in st.terms if t.type in ("follow_path", "pose_to"))
         if term.type == "follow_path":
