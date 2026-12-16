@@ -270,7 +270,7 @@ def _eval_spot_worker_script(suite_name: str, out_dir: Path, adapter_path: str, 
 
     import spec2mpc  # noqa: E402
     assert "code_head_spotfix" in spec2mpc.__file__, f"WRONG spec2mpc: {spec2mpc.__file__}"
-    from spec2mpc.search.pgov import aggregate_dr_rollouts, select_pgov_heuristic
+    from spec2mpc.search.pgov import aggregate_dr_rollouts, is_confident_pass, select_unified_candidate
 
     if suite_name == "spot_pivot":
         import eval_spot_pivot as mod
@@ -356,10 +356,13 @@ def _eval_spot_worker_script(suite_name: str, out_dir: Path, adapter_path: str, 
             agg["cid"], agg["sample_count"] = cid, cnt
             cands_pgov.append(agg)
             prog_by_cid[cid] = (p, runs)
-        best_c = select_pgov_heuristic(cands_pgov, command=t["command"], family=t["family"])
+        best_c = select_unified_candidate(cands_pgov, command=t["command"], family=t["family"])
         best_cid = best_c["cid"] if best_c else "C0"
         best_p, best_runs = prog_by_cid[best_cid]
-        clean = len(best_runs) == 2 and all(is_clean_fn(r) for r in best_runs)
+        clean = bool(
+            best_c is not None
+            and is_confident_pass(best_c, command=t["command"], floor_m=t["floor_m"], family=t["family"])
+        ) or (len(best_runs) == 2 and all(is_clean_fn(r) for r in best_runs))
         selected[k_] = {"stage": "pgov_n8", "early_exit": False, "program": best_p, "clean": clean}
         if not clean:
             repair_needed.append({
@@ -1457,7 +1460,7 @@ def _eval_cr32_worker(gen_file: Path, out_file: Path, shard: str) -> None:
     from spec2mpc.oracle.batch import run_programs
     from spec2mpc.oracle.search import ground_truth_scene, localize_card
     from spec2mpc.rubric.v2 import score as score_episode
-    from spec2mpc.search.pgov import aggregate_dr_rollouts, extract_scene_geometry, select_pgov_heuristic, summarize_rollout
+    from spec2mpc.search.pgov import aggregate_dr_rollouts, extract_scene_geometry, select_unified_candidate, summarize_rollout
 
     sh_i, sh_n = (int(x) for x in shard.split("/"))
     rows = _load_jsonl(gen_file)[sh_i::sh_n]
@@ -1510,7 +1513,7 @@ def _eval_cr32_worker(gen_file: Path, out_file: Path, shard: str) -> None:
                 agg = aggregate_dr_rollouts([dro.get("pgov", {"empty": True})], floor_m=0.20)
                 agg["cid"], agg["sample_count"] = h, cands[h][1]
                 aggs.append(agg)
-            best_c = select_pgov_heuristic(aggs, command=card.public.command, family="kart")
+            best_c = select_unified_candidate(aggs, command=card.public.command, family="kart")
             win_h = best_c["cid"] if best_c else hs[0]
             if win_h == gh:
                 r0_res = dict(g_res)
@@ -1679,6 +1682,8 @@ def main() -> None:
     ap.add_argument("--n-nodes", type=int, default=None)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--keep-every", type=int, default=4)
+    ap.add_argument("--repair-rounds", type=int, default=1)
+    ap.add_argument("--verifier", choices=("unified", "heuristic"), default="unified")
     # Internal worker dispatch flags
     ap.add_argument("--internal-worker", default="")
     ap.add_argument("--suite", default="spot_pivot")

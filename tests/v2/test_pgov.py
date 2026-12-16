@@ -334,3 +334,52 @@ def test_unified_verifier_ur5e_retraction_and_barn_metaworld_gates():
     assert is_confident_pass(mw_rebound, "open the drawer", family="arm") is False
 
 
+def test_default_r1_and_unified_verifier_config():
+    from pathlib import Path
+    import pytest
+    import yaml
+
+    from spec2mpc.search import pgov
+
+    assert pgov.DEFAULT_VERIFIER_MODE == "unified"
+    assert pgov.DEFAULT_REPAIR_ROUNDS == 1
+    assert pgov.DEFAULT_N_SAMPLES == 8
+
+    c_heur_only = {
+        "slot": "close_miss",
+        "family": "kart",
+        "dr_rollouts": 2,
+        "non_support_contacts": [],
+        "worst_min_clearance_m": 0.40,
+        "goal_inside_count": 0,
+        "goal_inside_all": False,
+        "worst_goal_margin_m": -12.0,
+        "max_goal_dist_m": 12.0,
+        "min_tail_inside_frac": 0.0,
+    }
+    c_unified_win = {
+        "slot": "reached_goal",
+        "family": "kart",
+        "dr_rollouts": 2,
+        "non_support_contacts": [],
+        "worst_min_clearance_m": -0.02,
+        "goal_inside_count": 2,
+        "goal_inside_all": True,
+        "worst_goal_margin_m": 1.2,
+        "max_goal_dist_m": 0.0,
+        "min_tail_inside_frac": 1.0,
+    }
+    assert pgov.select_pgov_candidate([c_heur_only, c_unified_win], "drive to the goal", family="kart")["slot"] == "reached_goal"
+    with pytest.raises(ValueError):
+        pgov.select_pgov_candidate([c_unified_win], "drive to the goal", mode="invalid")
+
+    cfg_path = Path(__file__).resolve().parents[2] / "configs" / "v2" / "executor.yaml"
+    cfg = yaml.safe_load(cfg_path.read_text())
+    ver = cfg["verification"]
+    assert ver["verifier"] == "unified"
+    assert ver["repair_rounds"] == 1
+    assert ver["n_samples"] == 8
+    assert ver["early_exit"] is True
+
+
+

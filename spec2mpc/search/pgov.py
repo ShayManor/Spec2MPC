@@ -28,6 +28,10 @@ DEFAULT_FLOORS: dict[str, float] = {
     "quadrotor": 0.20,
 }
 
+DEFAULT_VERIFIER_MODE: str = "unified"
+DEFAULT_REPAIR_ROUNDS: int = 1
+DEFAULT_N_SAMPLES: int = 8
+
 SUPPORTS = frozenset({"floor", "world", "table_0", "counter_0", "ground", "ground_plane"})
 MANIP_FAMILIES = frozenset({"arm", "mobile_manipulator"})
 ROBOT_META_ENTITIES = frozenset({
@@ -694,6 +698,20 @@ def select_unified_candidate(
     return max(candidates, key=lambda c: rank_unified_outcome(c, command=command, family=family))
 
 
+def select_pgov_candidate(
+    candidates: list[dict[str, Any]],
+    command: str = "",
+    family: str | None = None,
+    mode: str = DEFAULT_VERIFIER_MODE,
+) -> dict[str, Any] | None:
+    """Default rubric-free physics candidate selector (defaults to non-heuristic unified validation)."""
+    if mode == "unified":
+        return select_unified_candidate(candidates, command=command, family=family)
+    if mode == "heuristic":
+        return select_pgov_heuristic(candidates, command=command, family=family)
+    raise ValueError(f"Unknown PGOV verifier mode: {mode!r} (expected 'unified' or 'heuristic')")
+
+
 def is_confident_pass(
     outcome: dict[str, Any],
     command: str = "",
@@ -787,7 +805,7 @@ def select_pgov_heuristic(
     command: str,
     family: str | None = None,
 ) -> dict[str, Any] | None:
-    """Pure zero-LLM physics dry-run selector: hard safety tier -> physical progress + consensus + soft margin + style."""
+    """Legacy heuristic selector kept for backward compatibility (superseded by select_pgov_candidate(mode='unified'))."""
     if not candidates:
         return None
     style = _parse_command_style(command)

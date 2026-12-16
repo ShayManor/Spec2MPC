@@ -305,7 +305,7 @@ def mode_eval_spot(a: argparse.Namespace) -> None:
     import spec2mpc
     assert "code_head_spotfix" in spec2mpc.__file__, f"Expected code_head_spotfix, got {spec2mpc.__file__}"
     import eval_spot_pivot as esp
-    from spec2mpc.search.pgov import aggregate_dr_rollouts, select_pgov_heuristic
+    from spec2mpc.search.pgov import aggregate_dr_rollouts, select_unified_candidate
 
     gate_dir = Path(a.gate_dir)
     tasks = json.loads((u_dir / "spot_pivot_suite.json").read_text())["spot_pivot"]
@@ -369,7 +369,7 @@ def mode_eval_spot(a: argparse.Namespace) -> None:
             agg["cid"], agg["sample_count"] = cid, cnt
             cands_pgov.append(agg)
             prog_by_cid[cid] = p
-        best_c = select_pgov_heuristic(cands_pgov, command=t["command"], family=t["family"])
+        best_c = select_unified_candidate(cands_pgov, command=t["command"], family=t["family"])
         best_cid = best_c["cid"] if best_c else "C0"
         selected[k] = {"early_exit": False, "program": prog_by_cid[best_cid]}
 

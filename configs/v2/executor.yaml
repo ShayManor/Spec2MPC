@@ -20,6 +20,12 @@ decode:
   n_samples: 1  # >1 picks by self-consistency
   retries: 1  # invalid output: retry once, then ExecutorError("invalid_program")
 
+verification:  # default test-time scaling & repair policy (R=1 + non-heuristic unified physical verifier)
+  verifier: unified  # non-heuristic physical goal-attainment ranking (spec2mpc.search.pgov.select_unified_candidate)
+  n_samples: 8
+  repair_rounds: 1
+  early_exit: true  # skip repair when is_confident_pass(best_candidate) is True
+
 vllm:  # extra vllm.LLM kwargs
   dtype: bfloat16
   max_model_len: 16384

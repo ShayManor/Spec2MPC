@@ -8,7 +8,7 @@ sys.path.insert(0, "/depot/labi/data/manors_vlc_v6/eval/spot_arm_demo")
 sys.path.insert(0, "/depot/labi/data/manors_vlc_v6/eval/spot_hierfix_v2/code_head_spotfix_v2")
 sys.path.insert(0, "/depot/labi/data/manors_vlc_v6/eval/unified_verifier")
 
-from pgov import is_confident_pass, rank_unified_outcome, select_pgov_heuristic
+from pgov import is_confident_pass, rank_unified_outcome
 from spec2mpc.core import Program, from_jsonable
 from spot_arm_controller import SpotArmLabController
 
@@ -56,16 +56,14 @@ def main():
         )
 
     best_out = max(outcomes, key=lambda o: rank_unified_outcome(o, cmd, family="mobile_manipulator"))
-    heur_out = select_pgov_heuristic(outcomes, cmd, family="mobile_manipulator")
     win_cid = best_out["slot"]
     win_cand = next(c for c in cands if c["cid"] == win_cid)
     win_res = full_map[win_cid]
-    print(f"\nPGOV Winner: {win_cid} (heuristic={heur_out['slot']}) in {time.time()-t0:.1f}s", flush=True)
+    print(f"\nPGOV Winner: {win_cid} in {time.time()-t0:.1f}s", flush=True)
 
     prog_out = {
         "command": cmd,
         "selected_candidate_id": win_cid,
-        "heuristic_candidate_id": heur_out["slot"],
         "selection_method": "pgov.rank_unified_outcome",
         "model": data["model"],
         "adapter": data["adapter"],
