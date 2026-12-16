@@ -1,0 +1,163 @@
+# Classical specialist baseline configurations for Spec2MPC v2
+# All parameter names are written in plain English with explicit units and values.
+
+seeds:
+  eval_seeds: [0, 1, 2, 3, 4]
+  plan_seeds: [100, 101]
+
+robots:
+  rover2d:
+    description: "Differential-drive 2D rover (0.50 m x 0.40 m box, 3-circle footprint)"
+    half_length_m: 0.25
+    half_width_m: 0.20
+    circle_offsets_x_m: [-0.1667, 0.0, 0.1667]
+    circle_radius_m: 0.21667
+    max_forward_velocity_mps: 1.8
+    min_forward_velocity_mps: 0.1
+    max_reverse_velocity_mps: -0.35
+    max_lateral_velocity_mps: 0.0
+    max_yaw_rate_radps: 1.57
+    holonomic: false
+    min_clearance_floor_m: 0.20
+  omni:
+    description: "Holonomic omnidirectional base (0.35 m x 0.35 m footprint)"
+    half_length_m: 0.175
+    half_width_m: 0.175
+    circle_offsets_x_m: [0.0]
+    circle_radius_m: 0.2475
+    max_forward_velocity_mps: 1.5
+    min_forward_velocity_mps: -1.5
+    max_reverse_velocity_mps: -1.5
+    max_lateral_velocity_mps: 1.5
+    max_yaw_rate_radps: 2.0
+    holonomic: true
+    min_clearance_floor_m: 0.10
+  spot:
+    description: "Boston Dynamics Spot quadruped (0.85 m x 0.46 m box, 3-circle footprint, max_speed_frac 0.8)"
+    half_length_m: 0.425
+    half_width_m: 0.23
+    circle_offsets_x_m: [-0.2833, 0.0, 0.2833]
+    circle_radius_m: 0.2704
+    max_forward_velocity_mps: 1.2
+    min_forward_velocity_mps: -0.4
+    max_reverse_velocity_mps: -0.4
+    max_lateral_velocity_mps: 0.5
+    max_yaw_rate_radps: 1.2
+    holonomic: true
+    min_clearance_floor_m: 0.10
+
+barn_tuned_dwa:
+  description: "Team-Robo ICRA BARN Tuned Dynamic Window Approach & APPLD context-adaptive profiles"
+  control_rate_hz: 20.0
+  costmap_resolution_m: 0.025
+  sim_time_s: 2.2
+  sim_step_s: 0.10
+  max_linear_accel_mps2: 10.0
+  max_angular_accel_radps2: 20.0
+  vx_samples: 10
+  vy_samples: 5
+  vtheta_samples: 45
+  obstacle_cost_weight: 0.018262619238205505
+  path_distance_weight: 0.5233280670757591
+  goal_distance_weight: 1.6674566480598925
+  inflation_radius_m: 0.30
+  cost_scaling_factor: 5.936712389433675
+  lookahead_m: 2.2
+  lethal_clearance_m: 0.025
+  goal_stop_tolerance_m: 0.45
+
+nav2_mppi:
+  description: "ROS 2 Nav2 MPPI Controller (Saadmaghani BARN Challenge config)"
+  control_rate_hz: 20.0
+  costmap_resolution_m: 0.025
+  time_steps: 56
+  model_dt_s: 0.05
+  batch_size: 1000
+  temperature: 0.3
+  control_reg_gamma: 0.015
+  official_max_forward_velocity_mps: 0.5
+  fast_max_forward_velocity_mps: 1.8
+  min_forward_velocity_mps: -0.35
+  max_yaw_rate_radps: 1.9
+  vx_noise_std_low_mps: 0.2
+  vx_noise_std_high_mps: 0.45
+  vy_noise_std_mps: 0.25
+  wz_noise_std_radps: 0.4
+  cost_critic_weight: 3.81
+  collision_cost: 1000000.0
+  inflation_radius_m: 0.80
+  cost_scaling_factor: 4.0
+  path_align_critic_weight: 14.0
+  path_follow_critic_weight: 5.0
+  path_angle_critic_weight: 2.0
+  goal_critic_weight: 5.0
+  prefer_forward_critic_weight: 5.0
+  goal_stop_tolerance_m: 0.45
+
+commonroad_reactive_planner:
+  description: "Werling Frenet Quintic/Quartic Reactive Planner with OBB Drivability Checker"
+  control_rate_hz: 20.0
+  planning_dt_s: 0.1
+  planning_steps: 20
+  replan_period_s: 0.2
+  horizon_durations_s: [1.2, 2.0]
+  lateral_offsets_m: [0.0, -1.5, 1.5, -3.0, 3.0, -4.5, 4.5]
+  ego_half_length_m: 1.05
+  ego_half_width_m: 0.65
+  obstacle_padding_m: 0.12
+  min_speed_mps: 3.0
+  max_speed_mps: 15.0
+  max_accel_mps2: 5.0
+  min_accel_mps2: -6.5
+  kart_max_steer_rad: 0.475
+  kart_max_torque_nm: 66.5
+  kart_wheelbase_m: 1.2
+
+idm_mobil:
+  description: "Treiber (2000) Intelligent Driver Model + Kesting (2007) MOBIL Lane-Changing Controller"
+  control_rate_hz: 20.0
+  max_accel_mps2: 3.5
+  comfortable_braking_mps2: 3.2
+  time_headway_s: 1.4
+  min_standstill_gap_m: 2.8
+  acceleration_exponent_delta: 4.0
+  mobil_politeness: 0.2
+  mobil_accel_threshold_mps2: 0.5
+  mobil_safe_braking_mps2: 4.0
+  lane_offsets_m: [-3.5, 0.0, 3.5]
+  lane_change_cooldown_s: 1.0
+
+moveit_style_arm:
+  description: "Staged Geometric / Damped-Least-Squares IK / RRT-Connect Arm Planner (MoveIt 2 bridge)"
+  planner_id: "RRTConnect"
+  rrt_max_iterations: 800
+  rrt_step_size_rad: 0.20
+  rrt_goal_bias: 0.20
+  ik_damping: 0.05
+  ik_max_iterations: 150
+  ik_pos_tolerance_m: 0.005
+  vel_scale: 0.1
+  acc_scale: 0.1
+  reach_above_m: 0.10
+  pregrasp_m: 0.10
+  drawer_travel_m: 0.20
+  control_rate_hz: 50.0
+
+metaworld_scripted_classical:
+  description: "Meta-World MT10 Scripted Operational Space Control Wrapper (with offline geometric OSC fallback)"
+  control_rate_hz: 20.0
+  max_steps: 200
+  goal_tolerance_m: 0.05
+  ee_speed_gain: 5.0
+  max_delta_pos_m: 0.05
+  tasks:
+    - reach-v3
+    - push-v3
+    - pick-place-v3
+    - door-open-v3
+    - drawer-open-v3
+    - drawer-close-v3
+    - button-press-topdown-v3
+    - peg-insert-side-v3
+    - window-open-v3
+    - window-close-v3

@@ -1,0 +1,24 @@
+# Objectives as Policies (OaP, arXiv:2611.18298) with GPT-6.2 via OpenAI Responses API
+baseline: oap
+variant: "OaP GPT-6.2-sol (self-review enabled, max 2 feedback rounds)"
+backend: openai_responses
+model: gpt-6.2-sol  # configurable to gpt-6.2-astra
+reasoning_effort: high
+max_output_tokens: 16000
+
+self_review: true
+max_rounds: 2
+format_repairs: 1
+early_stop_on_clean_pass: true
+n_snapshots: 6
+compact_scene: true
+
+plan_seeds: [100, 101]
+eval_seeds: [0, 1, 2, 3, 4]
+
+budget_cap_usd: 25.0
+cache_path: data/v2/oap_gpt62_cache.json
+ledger_path: data/v2/oap_gpt62_cost.jsonl
+pricing_usd_per_token:
+  gpt-6.2-sol: [2.0e-6, 0.10e-6, 10.0e-6]
+  gpt-6.2-astra: [4.0e-6, 0.20e-6, 20.0e-6]
