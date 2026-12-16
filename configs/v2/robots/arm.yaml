@@ -26,28 +26,53 @@ ranges:
     control_rate_hz: [100, 50, 200]
     horizon_s: [1.0, 0.5, 2.0]
     n_samples: [64, 32, 128, 256]
+# clear_links: distal link bodies (forearm, wrist, hand) whose collidable geoms the planner's clearance(robot, ...)
+# term also keeps clear (T48d), beside the base and ee points
 members:
   - name: panda
     mjcf: menagerie:franka_emika_panda/panda.xml
-    frames: {base: body:link0, ee: body:hand}
+    # sites: added to the MJCF body at load (registry.robot_mjspec). tcp: the fingertip pad centre, finger body
+    # z 0.0584 + pad box z 0.0445 on hand z, as xarm7's link_tcp and vx300s's pinch sit at their pads
+    sites: {tcp: {body: hand, pos: [0.0, 0.0, 0.1029]}}
+    # actuators, joints: set at load (registry.robot_mjspec) to menagerie's MJX panda (mjx_panda.xml). panda.xml's
+    # servos (kp 2000 to 4500) hit their force range 6 to 25 mrad from target, within the planner's 10 to 20 mrad
+    # sample step, so the 0.02 s planning model predicted joint speeds 7 to 45x the plant's (tests/v2/test_panda_gains)
+    actuators: {actuator1: {kp: 1000, kv: 20}, actuator2: {kp: 1000, kv: 20}, actuator3: {kp: 750, kv: 4},
+                actuator4: {kp: 750, kv: 4}, actuator5: {kp: 300, kv: 2}, actuator6: {kp: 300, kv: 2},
+                actuator7: {kp: 300, kv: 2},
+                # gripper (tendon split = finger opening): mjx_panda.xml's squeeze, 350 N/m on finger_joint1 coupled to
+                # finger_joint2, is 175 N/m a finger; panda.xml's 100 N/m tendon gives 50 (1.25 N on a 5 cm mug), and
+                # objects slipped out at grasp and lift. gain keeps panda.xml's 0..255 control: 0.04 m x 350 / 255
+                actuator8: {kp: 350, kv: 10, gain: 0.0549019608}}
+    joints: {joint1: {damping: 40}, joint2: {damping: 40}, joint3: {damping: 40}, joint4: {damping: 40},
+             joint5: {damping: 2}, joint6: {damping: 2}, joint7: {damping: 2}}
+    frames: {base: body:link0, ee: site:tcp}
+    clear_links: [link5, link6, link7, hand]
   - name: ur5e
     mjcf: menagerie:universal_robots_ur5e/ur5e.xml
     frames: {base: body:base, ee: site:attachment_site}
+    clear_links: [forearm_link, wrist_1_link, wrist_2_link, wrist_3_link]
   - name: ur10e
     mjcf: menagerie:universal_robots_ur10e/ur10e.xml
     frames: {base: body:base, ee: site:attachment_site}
+    clear_links: [forearm_link, wrist_1_link, wrist_2_link, wrist_3_link]
   - name: xarm7
     mjcf: menagerie:ufactory_xarm7/xarm7.xml
     frames: {base: body:link_base, ee: site:link_tcp}
+    clear_links: [link5, link6, link7, xarm_gripper_base_link]
   - name: kinova_gen3
     mjcf: menagerie:kinova_gen3/gen3.xml
     frames: {base: body:base_link, ee: site:pinch_site}
+    clear_links: [forearm_link, spherical_wrist_1_link, spherical_wrist_2_link, bracelet_link]
   - name: iiwa14
     mjcf: menagerie:kuka_iiwa_14/iiwa14.xml
     frames: {base: body:base, ee: site:attachment_site}
+    clear_links: [link5, link6, link7]
   - name: sawyer
     mjcf: menagerie:rethink_robotics_sawyer/sawyer.xml
     frames: {base: body:base, ee: site:attachment_site}
+    clear_links: [right_l4, right_l5, right_l6]
   - name: vx300s
     mjcf: menagerie:trossen_vx300s/vx300s.xml
     frames: {base: body:base_link, ee: site:pinch}
+    clear_links: [lower_forearm_link, wrist_link, gripper_link]

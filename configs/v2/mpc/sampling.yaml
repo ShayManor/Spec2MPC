@@ -8,9 +8,17 @@ cem_iters: 3
 cem_elite_frac: 0.1
 control_rate_hz: 50.0    # used when robot.runtime has no control_rate_hz
 safety_margin: 0.97      # the planner targets this fraction of each hard limit
+legged_solver: hier      # pd families: mpc, or hier (pretrained joystick policy + command planner; robots with weights)
 filter_iters: 6          # bisection steps of the execution-time speed filter
+servo_gravity_hold: false # stop command: position servo targets also cancel gravity (off: they latch lengths)
+base_hold_kv: 0.0         # stop command: wheel motors command -kv * actuator velocity (0: off, hold_ctrl drives them)
 plan_iterations: 4       # planning model constraint solver iterations (the plant keeps its own)
 plan_ls_iterations: 8
+held_avg_s: 1.0          # pose_to(object, ..), the moved-object form: averaging time of the perceived object and target poses
+clearance_slots: 8       # clearance(.., scene): boxes for perceived objects and fixtures, refilled each replan
+# orientation-hold variants (relative_pose ee with w_rot > 0, arm-like families)
+hold_lever_ref_m: 0.11   # B (on 2026-11-22: panda 45->54 of 134; xarm7 and ur5e checked on a sample of approved labels): w_rot times min(1, (ref / L)^2), L = last arm joint anchor to ee (m); 0: off
+hold_null_frac: 0.0      # C: this fraction of the random samples moves in the null space of the ee rotation Jacobian
 weights:                 # default term weights (a term's w param multiplies them)
   pose_pos: 1.0
   pose_rot: 0.0
@@ -35,18 +43,23 @@ weights:                 # default term weights (a term's w param multiplies the
 nominal_limits: {joint_speed_radps: 2.0, base_speed_mps: 1.0, tilt_rad: 1.0}
 env:
   track_hold_s: 0.5      # a perceived entity survives this long after its last detection
+  settle_s: 1.0          # after the program ends (done or timeout) the episode runs on under the stop control this long,
+                         # within the horizon, so state predicates judge the world at rest (T29)
+  latency_compensation: true  # the delayed base pose (perception latency_s) is forward-predicted at the current base velocity
 gait:
   step_height_m: 0.08
   default_freq_hz: 2.0
 families:
-  arm: {horizon_s: 0.5, n_knots: 3}
-  mobile_manipulator: {horizon_s: 0.8}
-  mobile_base: {nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 1.5, tilt_rad: 1.0}}
-  rover2d: {nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 2.0, tilt_rad: 1.0}}
-  kart: {nominal_limits: {joint_speed_radps: 100.0, base_speed_mps: 25.0, tilt_rad: 1.0}}
+  arm: {horizon_s: 0.5, n_knots: 3, servo_gravity_hold: true}  # T48, approved 2026-11-08
+  mobile_manipulator: {horizon_s: 0.8, base_hold_kv: 0.05}  # T50c, approved 2026-11-09
+  mobile_base: {nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 1.5, tilt_rad: 1.0}, footprint_pad: true}
+  rover2d: {nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 2.0, tilt_rad: 1.0}, footprint_pad: true}
+  kart: {nominal_limits: {joint_speed_radps: 100.0, base_speed_mps: 25.0, tilt_rad: 1.0}, footprint_pad: true}
   quadruped: {horizon_s: 0.5, n_knots: 4, noise_frac: 0.2,
-              nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 1.5, tilt_rad: 0.8}}
+              nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 1.5, tilt_rad: 0.8},
+              pd: {stiffness_rad: 0.5, damping_s: 0.02, noise_rad: 0.1}}
   humanoid: {horizon_s: 0.4, n_knots: 3, noise_frac: 0.1,
-             nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 1.0, tilt_rad: 0.8}}
+             nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 1.0, tilt_rad: 0.8},
+             pd: {stiffness_rad: 0.5, damping_s: 0.02, noise_rad: 0.05}, plan_self_collision: true}
   quadrotor: {horizon_s: 1.0, noise_frac: 0.1,
               nominal_limits: {joint_speed_radps: 1000.0, base_speed_mps: 5.0, tilt_rad: 1.0}}

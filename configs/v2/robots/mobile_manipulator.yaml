@@ -30,6 +30,9 @@ members:
   - name: stretch
     mjcf: menagerie:hello_robot_stretch/stretch.xml
     frames: {base: body:base_link, ee: body:link_gripper_slider, head: body:link_head_tilt}
+    clear_links: [link_arm_l0, link_wrist_yaw]  # distal links the clearance term also keeps clear (T48d, as arm.yaml)
+    perception: {sensor_yaw_rad: -1.5708}  # the arm reaches to the base's right (-y): the sensor looks there
   - name: tiago
     mjcf: menagerie:pal_tiago/tiago_velocity.xml
     frames: {base: body:base_link, ee: body:arm_7_link, head: body:head_2_link}
+    clear_links: [arm_4_link, arm_5_link, arm_6_link, arm_7_link]

@@ -10,15 +10,69 @@ styles:
   energy_saving: ["while saving energy", "efficiently, sparing the battery", "using as little energy as you can"]
 
 # nominal motion scales per family for the style terms (subject speed, accel, jerk, energy per metre)
+# optional [good, bad] overrides, calibrated on oracle traces (good ~ p25 of neutral, bad ~ p90 of fast successes):
+# gentle_a_mps2 and gentle_j_mps3 (default [0.3 a, a], [0.2 j, j]), energy_saving_J_per_m (default [e, 4 e])
 families:
-  arm: {v_nom_mps: 0.3, a_nom_mps2: 2.0, j_nom_mps3: 30.0, energy_J_per_m: 30.0}
-  mobile_manipulator: {v_nom_mps: 0.3, a_nom_mps2: 1.5, j_nom_mps3: 20.0, energy_J_per_m: 80.0}
-  mobile_base: {v_nom_mps: 0.6, a_nom_mps2: 1.0, j_nom_mps3: 10.0, energy_J_per_m: 50.0}
-  rover2d: {v_nom_mps: 0.8, a_nom_mps2: 1.5, j_nom_mps3: 15.0, energy_J_per_m: 30.0}
-  kart: {v_nom_mps: 6.0, a_nom_mps2: 4.0, j_nom_mps3: 30.0, energy_J_per_m: 400.0}
-  quadruped: {v_nom_mps: 0.6, a_nom_mps2: 2.0, j_nom_mps3: 40.0, energy_J_per_m: 150.0}
-  humanoid: {v_nom_mps: 0.5, a_nom_mps2: 2.0, j_nom_mps3: 40.0, energy_J_per_m: 300.0}
-  quadrotor: {v_nom_mps: 1.5, a_nom_mps2: 4.0, j_nom_mps3: 40.0, energy_J_per_m: 200.0}
+  arm: {v_nom_mps: 0.3, a_nom_mps2: 2.0, j_nom_mps3: 30.0, energy_J_per_m: 30.0,
+        gentle_a_mps2: [0.24, 0.75], gentle_j_mps3: [0.7, 1.7], energy_saving_J_per_m: [56.0, 250.0]}
+  mobile_manipulator: {v_nom_mps: 0.3, a_nom_mps2: 1.5, j_nom_mps3: 20.0, energy_J_per_m: 80.0, stop_mps: 0.1}
+  mobile_base: {v_nom_mps: 0.6, a_nom_mps2: 1.0, j_nom_mps3: 10.0, energy_J_per_m: 50.0, stop_mps: 0.1}
+  rover2d: {v_nom_mps: 0.8, a_nom_mps2: 1.5, j_nom_mps3: 15.0, energy_J_per_m: 30.0, stop_mps: 0.1}
+  kart: {v_nom_mps: 6.0, a_nom_mps2: 4.0, j_nom_mps3: 30.0, energy_J_per_m: 400.0, stop_mps: 0.5,
+         gentle_a_mps2: [2.5, 5.0], gentle_j_mps3: [5.0, 11.0], energy_saving_J_per_m: [210.0, 360.0]}
+  quadruped: {v_nom_mps: 0.6, a_nom_mps2: 2.0, j_nom_mps3: 40.0, energy_J_per_m: 150.0, stop_mps: 0.15,
+              gait_cycle_s: 0.67}
+  humanoid: {v_nom_mps: 0.5, a_nom_mps2: 2.0, j_nom_mps3: 40.0, energy_J_per_m: 300.0, stop_mps: 0.15,
+             gait_cycle_s: 0.8,
+             v_feasible_mps: {g1: 0.72, h1: 0.61}, w_feasible_rps: {g1: 0.48, h1: 0.09}}
+# Task 27: v_feasible_mps = a member's max steady walking speed under HierMPC (20 m flat straight walk, latency on,
+# full speed command, net displacement 5-15 s, mean of 3 seeds); floors the time limit of fast route cards
+# Task 27: w_feasible_rps = the yaw rate a member holds walking in both directions without falling (HierMPC with a
+# constant command, |wz| up to 1.0 at the planner's max forward command, h1 also at vx 0.4 and 0.6, latency on, net
+# yaw 5-25 s, the weaker direction's best); h1 cannot turn right while walking: it falls or stays under 0.1 rad/s
+  quadrotor: {v_nom_mps: 1.5, a_nom_mps2: 4.0, j_nom_mps3: 40.0, energy_J_per_m: 200.0, stop_mps: 0.2}
+# Task 27: oracle style rank (spec2mpc/oracle/style.py), legged only, ranks candidates that pass every seed and never
+# changes success: careful prefers a mean speed in this band of v_nom; tilt is scaled by tilt_nom_rad
+style_rank: {careful_speed_frac: [0.4, 0.8], tilt_nom_rad: 0.3}
+# Task 35: careful also grades the subject's peak speed (smoothed over window_s, s) on [good, bad] in units of the
+# family's v_nom, so a full-speed run scores 0 on it; gentle grades this percentile of the accel and jerk measures
+# (100: the peak, so a short surge in a long episode counts)
+careful_speed: {v_nom_frac: [1.0, 2.0], window_s: 0.5}
+gentle_pct: 100.0
+# Task 20c: a robot base that must end in a region or at a pose must be at rest there (stopped predicate): net
+# displacement over the last stop_window_s at most stop_mps (per family above; families without it: no check)
+stop_window_s: 0.5
+# Task 31: legged families widen that window to gait_cycle_s (per family above), the longest member's stride period
+# (foot-height spectra of T27 replays: g1 1.50 Hz, h1 1.25 Hz, go2 3.0 Hz, spot 1.5 to 2.3 Hz), so the base's
+# sway within a stride cancels and only net drift counts
+# Task 21: stand cards (start in their home region) hold that rest for stand_hold_s instead (stopped hold_s): the
+# episode must last that long, so a short program cannot pass without standing
+stand_hold_s: 3.0
+
+# arm and mobile_manipulator cards also test that every object the test does not name stays within this
+# distance of its start (undisturbed predicate: not knocked over, pushed away, or off its support), m
+undisturbed_tol_m: 0.05
+# Task 19 requirements (predicates set_down, tipped, scrubbed): a placed object arrives on its support with at
+# most this fall, m, and downward speed, m/s (free fall from 0.03 m); a pour tips the container past this angle,
+# rad, within this xy distance of the target, m; a wipe moves the sponge this far inside the spill on the
+# counter, m (the spill is 0.12 m across)
+place_max_drop_m: 0.03
+place_max_impact_mps: 0.77
+pour_min_tilt_rad: 1.0
+pour_over_tol_m: 0.08
+wipe_min_path_m: 0.3
+# Task 25 requirements: an open or close moves the handle at most part_max_mps of its style (net displacement over
+# part_window_s, s; a hand-held pull peaks below 0.2 m/s, a strike that throws the part open at 0.44 m/s and up); a
+# handed-over or pushed object ends, and a carefully or gently pushed or slid object stays at every step, within
+# upright_tol_rad of upright, rad; a lane_follow base centre stays at most lane_keep_left_lw lane widths left of the
+# right-lane centreline
+part_max_mps: {careful: 0.25, gentle: 0.3, neutral: 0.3, energy_saving: 0.3, fast: 0.35}
+part_window_s: 0.1
+upright_tol_rad: 0.3
+lane_keep_left_lw: 0.75
+# Task 26: a slid or pushed object's bottom stays within this distance of the table top at every step (kept_on), m;
+# replayed slides stay within 0.9 cm and pushes within 1.2 cm (tipped boxes too), carries lift the object 14 to 29 cm
+slide_support_tol_m: 0.02
 
 goals:
   # ---- manipulation ----
@@ -28,7 +82,7 @@ goals:
          templates: ["pick up the {obj}", "grab the {obj} and lift it", "lift the {obj} off the {support}"]}
   place: {families: [arm, mobile_manipulator], scene_kinds: [tabletop], overhead_s: 4, horizon_s: 25,
           templates: ["put the {obj} on the {target}", "place the {obj} onto the {target}"]}
-  stack: {families: [arm, mobile_manipulator], scene_kinds: [tabletop], overhead_s: 4, horizon_s: 25,
+  stack: {families: [arm, mobile_manipulator], scene_kinds: [tabletop_stack], overhead_s: 4, horizon_s: 25,
           templates: ["stack the {obj} on top of the {target}", "put the {obj} on the {target}"]}
   push: {families: [arm, mobile_manipulator], scene_kinds: [tabletop], overhead_s: 3, horizon_s: 25,
          templates: ["push the {obj} into the {target}", "shove the {obj} over to the {target}"]}
@@ -48,7 +102,7 @@ goals:
               templates: ["open the {target}", "swing the {target} open"]}
   open_drawer: {families: [arm, mobile_manipulator], scene_kinds: [drawer_cabinet], overhead_s: 4, horizon_s: 25,
                 templates: ["open the {target}", "pull the {target} open"]}
-  close_drawer: {families: [arm, mobile_manipulator], scene_kinds: [drawer_cabinet], overhead_s: 4, horizon_s: 25,
+  close_drawer: {families: [arm, mobile_manipulator], scene_kinds: [drawer_cabinet_raised], overhead_s: 4, horizon_s: 25,
                  templates: ["close the {target}", "push the {target} shut"]}
   stow: {families: [arm, mobile_manipulator], scene_kinds: [drawer_cabinet], overhead_s: 5, horizon_s: 30,
          templates: ["put the {obj} away in the {target}", "drop the {obj} into the {target}"]}
@@ -68,7 +122,7 @@ goals:
   # ---- navigation ----
   go_to: {families: [mobile_base, rover2d, mobile_manipulator], scene_kinds: [floor_obstacles], overhead_s: 2, horizon_s: 30,
           templates: ["drive to the {target}", "go to the {target}", "navigate over to the {target}"]}
-  dock: {families: [mobile_base, rover2d, mobile_manipulator], scene_kinds: [floor_obstacles], overhead_s: 4, horizon_s: 40,
+  dock: {families: [mobile_base, rover2d, mobile_manipulator], scene_kinds: [floor_obstacles_dock], overhead_s: 4, horizon_s: 40,
          templates: ["dock at the {target}", "park yourself at the {target}, facing it"]}
   follow_course: {families: [mobile_base, rover2d, kart, quadruped], scene_kinds: [course], overhead_s: 2, horizon_s: 40,
                   templates: ["follow the course to the {target}", "drive through the course to the end"]}

@@ -1,0 +1,26 @@
+# moveit_stack baseline on the v2 arm tasks (spec2mpc/baselines/moveit_v2.py): an orchestrator plus a stock MoveIt 2
+# (ROS 2 Jazzy) move_group with the default OMPL pipeline (RRTConnect, AddTimeOptimalParameterization) and a joint
+# trajectory controller; only robot-description fields (URDF/SRDF from the MJCF, joint limits) and the collision
+# scene come from the robot and the scene. Orchestrator and controller settings, no tuning parameters.
+planner_id: RRTConnect
+planning_time_s: 5.0           # MoveGroupInterface default allowed_planning_time
+planning_attempts: 1           # MoveGroupInterface default num_planning_attempts
+vel_scale: 0.1                 # MoveGroupInterface / Setup Assistant default velocity scaling factor (variant b: --scale 1.0)
+acc_scale: 0.1                 # and acceleration scaling factor
+pos_tol_m: 0.0001              # MoveGroupInterface default goal_position_tolerance
+rot_tol_rad: 0.001             # MoveGroupInterface default goal_orientation_tolerance
+max_accel_radps2: 1.0          # joint acceleration limit (the MJCF states none; Jazzy TOTG needs one): TOTG's old default
+kinematics: {kinematics_solver: kdl_kinematics_plugin/KDLKinematicsPlugin, kinematics_solver_search_resolution: 0.005,
+             kinematics_solver_timeout: 0.005}  # Setup Assistant kinematics.yaml
+servo_gravity_hold: true       # JTC targets reach the position servos with the programs' gravity hold (stages.hold_ctrl)
+cart_max_step_m: 0.01          # compute_cartesian_path eef_step of the MoveIt tutorials
+cart_jump_threshold: 0.0       # disabled, as in the tutorials
+max_plan_tries: 3              # the orchestrator re-sends a failed plan request (nav_stack max_goal_retries)
+startup_timeout_s: 180.0
+srdf_samples: 1000             # Setup Assistant collision matrix: random configurations sampled for "never in collision"
+# orchestrator goals (public scene and command only)
+reach_above_m: 0.10            # reach: ee frame this far above the target's top face (task goal, tasks/goals.py _reach)
+pregrasp_m: 0.10               # open_drawer: ee frame this far out from the handle before the straight approach
+drawer_travel_m: 0.2           # open_drawer: pull the handle out by the task's drawer travel (tasks/scenes.py DRAWER_TRAVEL_M)
+gripper_open_s: 0.5            # open the gripper (and let it settle) before the first plan
+gripper_close_s: 1.0           # close on the handle

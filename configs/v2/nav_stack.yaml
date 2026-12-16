@@ -1,0 +1,16 @@
+# nav_stack baseline on the v2 tasks (spec2mpc/baselines/nav_v2.py): an orchestrator plus ROS 2 Nav2 (Jazzy) with its
+# stock nav2_params.yaml; only robot-description fields (footprint, motion model, velocity and accel limits) and the
+# map come from the robot and the scene. Bridge and sensor settings, no tuning parameters.
+controller_frequency_hz: 20.0  # Nav2 default controller_frequency; the bridge waits for /cmd_vel on its ticks
+bridge_dt_s: 0.02              # the sim talks to Nav2 every this many seconds (whole control periods)
+cmd_vel_stamped: false         # Jazzy default enable_stamped_cmd_vel
+cmd_wait_s: 2.0                # wall-clock wait for Nav2's /cmd_vel on a tick
+startup_timeout_s: 180.0
+max_goal_retries: 3            # the orchestrator re-sends an aborted goal
+map_margin_m: 5.0              # static map extent beyond the start, goal, path and walls
+scan_beams: 360
+scan_range_default_m: 10.0     # robots without perception range_m
+map_res_m: {default: 0.05, kart: 0.2}
+waypoint_spacing_m: {default: 1.0, kart: 5.0}  # route waypoints handed to NavigateThroughPoses
+motion_model: {default: DiffDrive, kart: Ackermann, omni: Omni, quadruped: Omni, humanoid: Omni}
+kart_speed_tau_s: 0.5          # kart base driver: speed loop time constant (cmd_vel -> rear drive torque)
