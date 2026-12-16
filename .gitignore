@@ -227,5 +227,41 @@ data/rollouts/
 .superpowers/
 data/previews/
 data/oracle/
+data/oracle_gautschi/
 data/models/
+data/models_e2e/
 data/eval/
+data/eval_*/
+data/gautschi_backup/
+data/llm/
+data/vla/
+data/v2/
+data/cards/
+data/taskgen/robots/manifest.jsonl
+
+# Root temporary dumps & logs
+/MUJOCO_LOG.TXT
+/queue.txt
+/h2.json
+/m/
+/*.urdf
+
+# Paper build outputs & >1MB result/figure artifacts
+paper/build/
+paper/figures/spot_controller_fix_before_after.png
+paper/figures/vlcv5_headline_benchmarks.png
+paper/figures/vlcv5_unseen_and_generalizability.png
+paper/tables/benchmarks/commonroad_hero_trajectories.json
+paper/tables/benchmarks/metaworld_hero_trajectories.json
+paper/tables/benchmarks_v5/barn_vlcv5_grpo_eval.json
+paper/tables/benchmarks_v5/barn_vlcv5_sft5_eval.json
+paper/tables/benchmarks_v5/commonroad_hero_trajectories_v5.json
+
+# Large binaries, media, checkpoints, archives
+*.gif
+*.mp4
+*.pt
+*.pkl
+*.tar
+*.tar.*
+*.zip
