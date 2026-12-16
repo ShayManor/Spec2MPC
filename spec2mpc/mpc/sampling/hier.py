@@ -16,9 +16,12 @@ import mujoco
 import numpy as np
 from mujoco import mjx
 
+from spec2mpc.core import Term
 from spec2mpc.mpc.sampling import solver as _solver
+from spec2mpc.mpc.sampling.costs import NON_COST_TERMS
 from spec2mpc.mpc.sampling.lowlevel import LowLevel
 from spec2mpc.mpc.sampling.solver import SamplingMPC, _interp_matrix
+from spec2mpc.mpc.sampling.stages import footprint_box
 
 # MuJoCo Playground joystick policies (G1JoystickFlatTerrain, Go1JoystickFlatTerrain ONNX) as npz MLPs; go2 runs the
 # go1 policy; h1 (H1JoystickGaitTracking) and spot (SpotFlatTerrainJoystick) were trained in Task 22. Robots without an
@@ -66,8 +69,8 @@ CALIB = {
     "spot": {"vx": ([-1.0, -0.5, -0.2, 0.0, 0.2, 0.5, 0.8, 1.0], [-0.92, -0.44, -0.06, 0.0, 0.09, 0.43, 0.75, 0.92]),
              "vy": ([-0.5, -0.25, 0.0, 0.25, 0.5], [-0.42, -0.17, 0.0, 0.17, 0.44]),
              "wz": ([-1.0, -0.5, -0.3, 0.0, 0.3, 0.5, 1.0], [-0.83, -0.33, -0.15, 0.0, 0.17, 0.33, 0.82]),
-             "wz_walk": 0.85, "stop": [0.0, 0.0, 0.0], "lo": [-1.0, -0.5, -1.0], "hi": [1.0, 0.5, 1.0],
-             "w_head": 0.0},
+             "wz_walk": 0.85, "stop": [0.0, 0.0, 0.0], "lo": [-0.5, -0.35, -0.80], "hi": [0.95, 0.35, 0.80],
+             "w_head": 0.5, "w_dcmd": 2.0},
 }
 
 # Register explicit aliases for VLC-v6 parametric quadrupeds and humanoids so external CALIB/POLICIES lookups work
@@ -123,10 +126,17 @@ class HierMPC(SamplingMPC):
         self.Sc = _interp_matrix(tk + replan_s, tk)
         self.alpha = min(1.0, plan_dt / tau_s)
         self.w_cmd, self.w_dcmd = w_cmd, CALIB[_policy_base(robot.name)].get("w_dcmd", w_dcmd)  # h1: smoother commands, fewer falls
-        self.margin_pad = margin_pad_m  # the surrogate moves frames rigidly with the base: pad clearance for leg swing
+        self.margin_pad = 0.0 if self.clear_pad else margin_pad_m  # avoid double-padding when footprint_pad is active
         # the planner's cost is flat near the goal and it wanders at ~0.2 m/s: within min(deadband_m, deadband_frac *
         # the goal's smallest xy half-extent) of the stage's pose_to target, send the stop command instead
         self.deadband_m, self.deadband_frac = deadband_m, deadband_frac
+        try:
+            _, h_box = footprint_box(robot) if "base" in robot.frames else (None, np.ones(3))
+            self._footprint_aspect = float(max(h_box[0], h_box[1]) / max(1e-6, min(h_box[0], h_box[1])))
+        except Exception:
+            self._footprint_aspect = 1.0
+        self._is_clearance: list[bool] = []
+        self._has_nav_target: bool = False
         self._k = 0  # plant steps since set_program
         self._cmd_nom = None
         self.cmd = np.zeros(3)
@@ -139,10 +149,32 @@ class HierMPC(SamplingMPC):
 
     def _enter_stage(self, scene, st=None):
         st = st or self.program.stages[self.stage_index]
-        pad = lambda t: type(t)(t.type, t.args, {**t.params, "margin_m": t.params.get("margin_m", 0.0) + self.margin_pad}) \
-            if t.type == "clearance" and self.margin_pad else t  # noqa: E731
-        st = type(st)([pad(t) for t in st.terms if t.type not in DROP], st.until)
-        super()._enter_stage(scene, st)
+        kept = [t for t in st.terms if t.type not in DROP]
+        n_circles = max(1, len(self.cfg.get("footprint_pts", []))) if self.clear_pad else 1
+        clr_scale = 1.0 / max(1.0, n_circles * (self.Hc / 10.0))
+        terms = []
+        first_cl_args = None
+        for t in kept:
+            if t.type == "clearance":
+                if first_cl_args is None:
+                    first_cl_args = t.args
+                p_new = dict(t.params)
+                if self.margin_pad:
+                    p_new["margin_m"] = float(p_new.get("margin_m", 0.0)) + self.margin_pad
+                p_new["w"] = float(p_new.get("w", 1.0)) * clr_scale
+                terms.append(Term(t.type, t.args, p_new))
+            else:
+                terms.append(t)
+        if first_cl_args is not None and self._footprint_aspect > 1.35:
+            floor_m = float((self.robot.floors or {}).get("min_clearance_m", 0.04))
+            terms.append(Term(
+                "clearance",
+                first_cl_args,
+                {"margin_m": max(0.03, floor_m), "w": 60.0 / max(1.0, n_circles)},
+            ))
+        self._has_nav_target = any(t.type in ("pose_to", "follow_path") for t in terms)
+        self._is_clearance = [t.type == "clearance" for t in terms if t.type not in NON_COST_TERMS]
+        super()._enter_stage(scene, type(st)(terms, st.until))
         self._cmd_nom = None if self._cmd_nom is None else self._cmd_nom
 
     # ---- command planner ----
@@ -185,11 +217,19 @@ class HierMPC(SamplingMPC):
                     "base_mat": jnp.einsum("tij,jk->tik", R, b_mat0), "com": base + jnp.einsum("tij,j->ti", R, com_rel),
                     "t": t0 + dt * jnp.arange(T), "yaw": Y}
 
-        wh = cal["w_head"]
+        has_nav = bool(getattr(self, "_has_nav_target", True))
+        wh = float(cal["w_head"]) if has_nav else 0.0
+        if has_nav and getattr(self, "_footprint_aspect", 1.0) > 1.35:
+            wh = max(wh, 0.5)
+        is_clr = tuple(self._is_clearance) if len(self._is_clearance) == len(fns) else (False,) * len(fns)
         ang = jnp.linspace(0.0, 2 * jnp.pi, 16, endpoint=False)
 
         def stage_cost(feat, dyn):
             return sum(jnp.sum(fn(feat, dd)) for fn, dd in zip(fns, dyn)) if fns else 0.0
+
+        def stage_cost_nav(feat, dyn):
+            terms = [jnp.sum(fn(feat, dd)) for fn, dd, ic in zip(fns, dyn, is_clr) if not ic]
+            return sum(terms) if terms else 0.0
 
         def cost(knots, args, dyn, head):
             C = Bc @ knots
@@ -198,25 +238,62 @@ class HierMPC(SamplingMPC):
             return c + wc * jnp.sum(C ** 2) + wd * jnp.sum(jnp.diff(feat["ctrl"], axis=0) ** 2)
 
         def heading(args, dyn):
-            # humanoids walk forward well and sideways/backward badly: when the stage cost is lower 1 m away, face
-            # that way. Scale = the static cost drop, so facing away costs wh * 2 of the 1 m gain.
+            # Face the direction of lower navigation cost (turning elongated bases nose-first into tight gaps).
             Z = jnp.zeros((H, 3))
+            v0_z = jnp.zeros(3)
+            C_fwd = jnp.zeros((H, 3)).at[:, 0].set(0.5)
             x0 = args[0]
-            c0 = stage_cost(rollout(*args[:6], Z, args[6]), dyn)
-            cp = jax.vmap(lambda a_: stage_cost(rollout(x0.at[:2].add(jnp.stack([jnp.cos(a_), jnp.sin(a_)])),
-                                                         *args[1:6], Z, args[6]), dyn))(ang)
+            c0 = stage_cost_nav(rollout(x0, *args[1:5], v0_z, Z, args[6]), dyn)
+            cp = jax.vmap(lambda a_: stage_cost_nav(
+                rollout(x0.at[3].set(a_), *args[1:5], v0_z, C_fwd, args[6]), dyn
+            ))(ang)
             j = jnp.argmin(cp)
             return jnp.stack([ang[j], wh * jnp.maximum(c0 - cp[j], 0.0)])
 
+        K_elite = max(4, int(0.1 * N))
+
         def plan(args, nominal, key, dyn, sigma, lo, hi):
             head = heading(args, dyn) if wh else jnp.zeros(2)
-            cost_ = lambda k, a_, d_: cost(k, a_, d_, head)  # noqa: E731
-            eps = jax.random.normal(key, (N - 2,) + nominal.shape)
-            cand = jnp.concatenate([nominal[None], jnp.zeros_like(nominal)[None],
-                                    jnp.clip(nominal + sigma * eps, lo, hi)], 0)
-            c = jnp.nan_to_num(jax.vmap(lambda k: cost_(k, args, dyn))(cand), nan=jnp.inf)
-            i = jnp.argmin(c)
-            return cand[i], c[i]
+            cost_ = lambda k: cost(k, args, dyn, head)  # noqa: E731
+            Kc = nominal.shape[0]
+            fwd = jnp.broadcast_to(jnp.clip(jnp.array([0.75, 0.0, 0.0]), lo, hi), (Kc, 3))
+            slow = jnp.broadcast_to(jnp.clip(jnp.array([0.35, 0.0, 0.0]), lo, hi), (Kc, 3))
+            l_arc = jnp.broadcast_to(jnp.clip(jnp.array([0.55, 0.0, 0.45]), lo, hi), (Kc, 3))
+            r_arc = jnp.broadcast_to(jnp.clip(jnp.array([0.55, 0.0, -0.45]), lo, hi), (Kc, 3))
+
+            key, k0 = jax.random.split(key)
+            eps0 = jax.random.normal(k0, (max(1, N - 6), Kc, 3))
+            cand0 = jnp.concatenate([
+                nominal[None], jnp.zeros_like(nominal)[None],
+                fwd[None], slow[None], l_arc[None], r_arc[None],
+                jnp.clip(nominal + sigma * eps0, lo, hi),
+            ], 0)
+            c0 = jnp.nan_to_num(jax.vmap(cost_)(cand0), nan=jnp.inf)
+            idx0 = jnp.argsort(c0)[:K_elite]
+            elites0 = cand0[idx0]
+            mu = jnp.mean(elites0, axis=0)
+            sig = jnp.maximum(jnp.std(elites0, axis=0), 0.05 * (hi - lo) / 2.0)
+
+            def step(carry, _):
+                mu_s, sig_s, key_s = carry
+                key_s, k_s = jax.random.split(key_s)
+                eps = jax.random.normal(k_s, (max(1, N - 2),) + mu_s.shape)
+                cand = jnp.concatenate([mu_s[None], jnp.zeros_like(mu_s)[None],
+                                        jnp.clip(mu_s + sig_s * eps, lo, hi)], 0)
+                c = jnp.nan_to_num(jax.vmap(cost_)(cand), nan=jnp.inf)
+                idx = jnp.argsort(c)[:K_elite]
+                elites = cand[idx]
+                mu_new = jnp.mean(elites, axis=0)
+                sig_new = jnp.maximum(jnp.std(elites, axis=0), 0.05 * (hi - lo) / 2.0)
+                return (mu_new, sig_new, key_s), (cand[idx[0]], c[idx[0]])
+
+            (mu_f, _, _), (bests, cs) = jax.lax.scan(step, (mu, sig, key), None, length=2)
+            c_mu = cost_(mu_f)
+            all_bests = jnp.concatenate([cand0[idx0[:1]], bests], 0)
+            all_cs = jnp.concatenate([c0[idx0[:1]], cs], 0)
+            best_i = jnp.argmin(all_cs)
+            use_mu = c_mu <= all_cs[best_i]
+            return jnp.where(use_mu, mu_f, all_bests[best_i]), jnp.where(use_mu, c_mu, all_cs[best_i])
         return jax.jit(plan)
 
     def _replan(self, scene):
@@ -245,7 +322,7 @@ class HierMPC(SamplingMPC):
         f32 = lambda x: jnp.asarray(x, jnp.float32)  # noqa: E731
         args = (f32(np.r_[b, yaw]), f32(rel), f32(relm), f32(Rz0.T @ Rb), f32(com_rel), f32(v0), f32(self.t_s))
         self.key, k = jax.random.split(self.key)
-        sigma = 0.3 * (hi - lo) / 2
+        sigma = 0.4 * (hi - lo) / 2
         best, c = self._plan(args, f32(self._cmd_nom), k, jax.tree_util.tree_map(f32, dyn), f32(sigma), f32(lo),
                              f32(hi))
         self._cmd_nom = np.clip(np.asarray(best, np.float64), lo, hi)
