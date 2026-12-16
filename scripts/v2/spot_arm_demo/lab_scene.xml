@@ -1,0 +1,85 @@
+<mujoco model="spot_arm_lab_demo">
+  <include file="/scratch/scholar/manors/languagespec/assets/mujoco_menagerie/boston_dynamics_spot/spot_arm.xml"/>
+
+  <statistic meansize="0.05" extent="4.5" center="1.6 0.8 0.5"/>
+
+  <visual>
+    <headlight diffuse="0.35 0.35 0.35" ambient="0.40 0.40 0.40" specular="0.0 0.0 0.0"/>
+    <rgba haze="0.92 0.94 0.96 1"/>
+    <global azimuth="135" elevation="-25" offwidth="1280" offheight="720"/>
+    <quality shadowsize="8192"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.94 0.96 0.98" rgb2="0.78 0.83 0.89" width="512" height="3072"/>
+    <texture type="2d" name="lab_grid" builtin="checker" mark="edge"
+             rgb1="0.88 0.90 0.92" rgb2="0.82 0.85 0.88" markrgb="0.68 0.72 0.77"
+             width="300" height="300"/>
+    <material name="lab_floor_mat" texture="lab_grid" texuniform="true" texrepeat="2 2" reflectance="0.01" specular="0.0"/>
+    <material name="crate_yellow" rgba="0.95 0.74 0.08 1" specular="0.2" shininess="0.3"/>
+    <material name="crate_black" rgba="0.12 0.13 0.15 1" specular="0.15" shininess="0.2"/>
+    <material name="table_top_mat" rgba="0.78 0.72 0.62 1" specular="0.15" shininess="0.25"/>
+    <material name="table_leg_mat" rgba="0.22 0.24 0.28 1" specular="0.4" shininess="0.5"/>
+    <material name="cup_red" rgba="0.88 0.14 0.14 1" specular="0.35" shininess="0.5"/>
+    <material name="cup_rim" rgba="0.96 0.96 0.96 1" specular="0.3" shininess="0.4"/>
+    <material name="tray_green" rgba="0.14 0.72 0.30 1" specular="0.2" shininess="0.3"/>
+    <material name="tray_rim" rgba="0.09 0.52 0.20 1" specular="0.2" shininess="0.3"/>
+  </asset>
+
+  <worldbody>
+    <light name="key_light" pos="2.5 -2.5 5.5" dir="-0.25 0.35 -0.90" diffuse="0.62 0.61 0.59" specular="0.12 0.12 0.12" castshadow="true"/>
+    <light name="fill_light" pos="-1.5 3.5 4.8" dir="0.3 -0.4 -0.85" diffuse="0.35 0.37 0.40" specular="0.03 0.03 0.03" castshadow="false"/>
+
+    <!-- Light matte grid lab floor -->
+    <geom name="floor" size="12 12 0.05" type="plane" material="lab_floor_mat" condim="4" friction="1.0 0.02 0.01"/>
+
+    <!-- Yellow-and-black industrial caution crate directly blocking straight path from (0,0) to pickup_table -->
+    <body name="obstacle_crate" pos="1.35 0.0 0.25">
+      <geom name="obstacle_crate_box" type="box" size="0.24 0.30 0.25" material="crate_yellow" condim="3" friction="0.8 0.02 0.01"/>
+      <!-- Non-overlapping black caution frame (proud by 3-5 mm, zero coplanar z-fighting) -->
+      <geom type="box" size="0.243 0.303 0.024" pos="0 0 0.228" material="crate_black" contype="0" conaffinity="0"/>
+      <geom type="box" size="0.243 0.303 0.024" pos="0 0 -0.228" material="crate_black" contype="0" conaffinity="0"/>
+      <geom type="box" size="0.024 0.024 0.205" pos="0.220 0.280 0" material="crate_black" contype="0" conaffinity="0"/>
+      <geom type="box" size="0.024 0.024 0.205" pos="0.220 -0.280 0" material="crate_black" contype="0" conaffinity="0"/>
+      <geom type="box" size="0.024 0.024 0.205" pos="-0.220 0.280 0" material="crate_black" contype="0" conaffinity="0"/>
+      <geom type="box" size="0.024 0.024 0.205" pos="-0.220 -0.280 0" material="crate_black" contype="0" conaffinity="0"/>
+      <geom type="box" size="0.245 0.14 0.022" pos="0 0 0" material="crate_black" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Pickup Table A (z_top = 0.56 m) -->
+    <body name="pickup_table" pos="3.55 0.0 0.0">
+      <geom name="pickup_table_top" type="box" size="0.34 0.52 0.02" pos="0 0 0.54" material="table_top_mat" condim="4" friction="0.9 0.02 0.01"/>
+      <geom name="pickup_leg_1" type="box" size="0.025 0.025 0.26" pos="0.28 0.46 0.26" material="table_leg_mat"/>
+      <geom name="pickup_leg_2" type="box" size="0.025 0.025 0.26" pos="0.28 -0.46 0.26" material="table_leg_mat"/>
+      <geom name="pickup_leg_3" type="box" size="0.025 0.025 0.26" pos="-0.28 0.46 0.26" material="table_leg_mat"/>
+      <geom name="pickup_leg_4" type="box" size="0.025 0.025 0.26" pos="-0.28 -0.46 0.26" material="table_leg_mat"/>
+    </body>
+
+    <!-- Bright red graspable cup on Pickup Table A (z_top=0.56 -> center z=0.635) -->
+    <body name="target_cup" pos="3.35 0.0 0.635">
+      <freejoint name="target_cup_joint"/>
+      <inertial pos="0 0 0" mass="0.16" diaginertia="0.00028 0.00028 0.00012"/>
+      <geom name="target_cup_geom" type="cylinder" size="0.024 0.075" material="cup_red"
+            condim="4" friction="1.8 0.03 0.01" solref="0.004 1" solimp="0.95 0.99 0.001"/>
+      <geom name="target_cup_rim" type="cylinder" size="0.0252 0.005" pos="0 0 0.067" material="cup_rim" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Drop-off Table B (z_top = 0.56 m) -->
+    <body name="dropoff_table" pos="1.35 2.35 0.0">
+      <geom name="dropoff_table_top" type="box" size="0.48 0.34 0.02" pos="0 0 0.54" material="table_top_mat" condim="4" friction="0.9 0.02 0.01"/>
+      <geom name="dropoff_leg_1" type="box" size="0.025 0.025 0.26" pos="0.42 0.28 0.26" material="table_leg_mat"/>
+      <geom name="dropoff_leg_2" type="box" size="0.025 0.025 0.26" pos="0.42 -0.28 0.26" material="table_leg_mat"/>
+      <geom name="dropoff_leg_3" type="box" size="0.025 0.025 0.26" pos="-0.42 0.28 0.26" material="table_leg_mat"/>
+      <geom name="dropoff_leg_4" type="box" size="0.025 0.025 0.26" pos="-0.42 -0.28 0.26" material="table_leg_mat"/>
+    </body>
+
+    <!-- Bright green drop-off tray on Table B (surface at z=0.572 m) -->
+    <body name="dropoff_tray" pos="1.35 2.18 0.566">
+      <geom name="dropoff_tray_pad" type="box" size="0.14 0.12 0.006" material="tray_green" condim="4" friction="1.1 0.02 0.01"/>
+      <geom type="box" size="0.145 0.008 0.010" pos="0 0.124 0.004" material="tray_rim"/>
+      <geom type="box" size="0.145 0.008 0.010" pos="0 -0.124 0.004" material="tray_rim"/>
+      <geom type="box" size="0.008 0.124 0.010" pos="0.144 0 0.004" material="tray_rim"/>
+      <geom type="box" size="0.008 0.124 0.010" pos="-0.144 0 0.004" material="tray_rim"/>
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,619 @@
+{
+  "command": "Walk carefully around the obstacle crate to the pickup table, pick up the red cup, carry it across the lab to the green drop-off tray, and set it down gently.",
+  "selected_candidate_id": "C6",
+  "heuristic_candidate_id": "C0",
+  "selection_method": "pgov.rank_unified_outcome",
+  "model": "/scratch/scholar/manors/languagespec/hf/hub/models--Qwen--Qwen3.8-27B-FP8/snapshots/017b9c7af6b5689d5dd426a76e0bc077eb5ca20a",
+  "adapter": "/depot/labi/data/manors_vlc_v6/rft_polish/out/final",
+  "sample_count": 1,
+  "total_samples": 9,
+  "program": {
+    "stages": [
+      {
+        "terms": [
+          {
+            "type": "pose_to",
+            "args": [
+              "ee",
+              "target_cup"
+            ],
+            "params": {
+              "x_offset_m": 0.0,
+              "y_offset_m": 0.0,
+              "z_offset_m": 0.14,
+              "w_pos": 2.0
+            }
+          },
+          {
+            "type": "limit",
+            "args": [
+              "speed"
+            ],
+            "params": {
+              "value": 0.45
+            }
+          },
+          {
+            "type": "clearance",
+            "args": [
+              "robot",
+              "scene"
+            ],
+            "params": {
+              "margin_m": 0.12
+            }
+          }
+        ],
+        "until": {
+          "type": "dist_below",
+          "args": [
+            "ee",
+            "target_cup"
+          ],
+          "params": {
+            "d": 0.03
+          }
+        }
+      },
+      {
+        "terms": [
+          {
+            "type": "pose_to",
+            "args": [
+              "ee",
+              "target_cup"
+            ],
+            "params": {
+              "x_offset_m": 0.0,
+              "y_offset_m": 0.0,
+              "z_offset_m": 0.0,
+              "w_pos": 2.0
+            }
+          },
+          {
+            "type": "limit",
+            "args": [
+              "speed"
+            ],
+            "params": {
+              "value": 0.45
+            }
+          },
+          {
+            "type": "clearance",
+            "args": [
+              "robot",
+              "scene"
+            ],
+            "params": {
+              "margin_m": 0.12
+            }
+          }
+        ],
+        "until": {
+          "type": "dist_below",
+          "args": [
+            "ee",
+            "target_cup"
+          ],
+          "params": {
+            "d": 0.02
+          }
+        }
+      },
+      {
+        "terms": [
+          {
+            "type": "gripper",
+            "args": [
+              "close"
+            ],
+            "params": {
+              "force_N": 30.0
+            }
+          }
+        ],
+        "until": {
+          "type": "gripper_closed",
+          "args": [],
+          "params": {}
+        }
+      },
+      {
+        "terms": [
+          {
+            "type": "pose_to",
+            "args": [
+              "ee",
+              "target_cup"
+            ],
+            "params": {
+              "x_offset_m": 0.0,
+              "y_offset_m": 0.0,
+              "z_offset_m": 0.12,
+              "w_pos": 2.0
+            }
+          },
+          {
+            "type": "gripper",
+            "args": [
+              "close"
+            ],
+            "params": {
+              "force_N": 30.0
+            }
+          },
+          {
+            "type": "limit",
+            "args": [
+              "speed"
+            ],
+            "params": {
+              "value": 0.45
+            }
+          },
+          {
+            "type": "clearance",
+            "args": [
+              "robot",
+              "scene"
+            ],
+            "params": {
+              "margin_m": 0.12
+            }
+          }
+        ],
+        "until": {
+          "type": "dist_below",
+          "args": [
+            "ee",
+            "target_cup"
+          ],
+          "params": {
+            "d": 0.03
+          }
+        }
+      },
+      {
+        "terms": [
+          {
+            "type": "pose_to",
+            "args": [
+              "ee",
+              "dropoff_tray"
+            ],
+            "params": {
+              "x_offset_m": 0.0,
+              "y_offset_m": 0.0,
+              "z_offset_m": 0.14,
+              "w_pos": 2.0
+            }
+          },
+          {
+            "type": "gripper",
+            "args": [
+              "close"
+            ],
+            "params": {
+              "force_N": 30.0
+            }
+          },
+          {
+            "type": "limit",
+            "args": [
+              "speed"
+            ],
+            "params": {
+              "value": 0.45
+            }
+          },
+          {
+            "type": "clearance",
+            "args": [
+              "robot",
+              "scene"
+            ],
+            "params": {
+              "margin_m": 0.12
+            }
+          }
+        ],
+        "until": {
+          "type": "dist_below",
+          "args": [
+            "ee",
+            "dropoff_tray"
+          ],
+          "params": {
+            "d": 0.03
+          }
+        }
+      },
+      {
+        "terms": [
+          {
+            "type": "pose_to",
+            "args": [
+              "ee",
+              "dropoff_tray"
+            ],
+            "params": {
+              "x_offset_m": 0.0,
+              "y_offset_m": 0.0,
+              "z_offset_m": 0.02,
+              "w_pos": 2.0
+            }
+          },
+          {
+            "type": "gripper",
+            "args": [
+              "close"
+            ],
+            "params": {
+              "force_N": 30.0
+            }
+          },
+          {
+            "type": "limit",
+            "args": [
+              "speed"
+            ],
+            "params": {
+              "value": 0.45
+            }
+          },
+          {
+            "type": "clearance",
+            "args": [
+              "robot",
+              "scene"
+            ],
+            "params": {
+              "margin_m": 0.12
+            }
+          }
+        ],
+        "until": {
+          "type": "dist_below",
+          "args": [
+            "ee",
+            "dropoff_tray"
+          ],
+          "params": {
+            "d": 0.02
+          }
+        }
+      },
+      {
+        "terms": [
+          {
+            "type": "gripper",
+            "args": [
+              "open"
+            ],
+            "params": {
+              "force_N": 30.0
+            }
+          }
+        ],
+        "until": {
+          "type": "timeout",
+          "args": [],
+          "params": {
+            "t_s": 1.0
+          }
+        }
+      }
+    ]
+  },
+  "program_text": "STAGE\n  TERM pose_to(ee,target_cup; x_offset_m=0.0,y_offset_m=0.0,z_offset_m=0.14,w_pos=2.0)\n  TERM limit(speed; value=0.45)\n  TERM clearance(robot,scene; margin_m=0.12)\n  UNTIL dist_below(ee,target_cup; d=0.03)\nEND\nSTAGE\n  TERM pose_to(ee,target_cup; x_offset_m=0.0,y_offset_m=0.0,z_offset_m=0.0,w_pos=2.0)\n  TERM limit(speed; value=0.45)\n  TERM clearance(robot,scene; margin_m=0.12)\n  UNTIL dist_below(ee,target_cup; d=0.02)\nEND\nSTAGE\n  TERM gripper(close; force_N=30.0)\n  UNTIL gripper_closed()\nEND\nSTAGE\n  TERM pose_to(ee,target_cup; x_offset_m=0.0,y_offset_m=0.0,z_offset_m=0.12,w_pos=2.0)\n  TERM gripper(close; force_N=30.0)\n  TERM limit(speed; value=0.45)\n  TERM clearance(robot,scene; margin_m=0.12)\n  UNTIL dist_below(ee,target_cup; d=0.03)\nEND\nSTAGE\n  TERM pose_to(ee,dropoff_tray; x_offset_m=0.0,y_offset_m=0.0,z_offset_m=0.14,w_pos=2.0)\n  TERM gripper(close; force_N=30.0)\n  TERM limit(speed; value=0.45)\n  TERM clearance(robot,scene; margin_m=0.12)\n  UNTIL dist_below(ee,dropoff_tray; d=0.03)\nEND\nSTAGE\n  TERM pose_to(ee,dropoff_tray; x_offset_m=0.0,y_offset_m=0.0,z_offset_m=0.02,w_pos=2.0)\n  TERM gripper(close; force_N=30.0)\n  TERM limit(speed; value=0.45)\n  TERM clearance(robot,scene; margin_m=0.12)\n  UNTIL dist_below(ee,dropoff_tray; d=0.02)\nEND\nSTAGE\n  TERM gripper(open; force_N=30.0)\n  UNTIL timeout(; t_s=1.0)\nEND",
+  "physics_metrics": {
+    "sim_time_s": 78.56,
+    "fell": false,
+    "min_base_z_m": 0.412,
+    "obstacle_contacts": [],
+    "n_obstacle_collisions": 0,
+    "min_clearance_m": 0.068,
+    "cup_lift_off_table_a_m": 0.271,
+    "cup_carry_dist_m": 5.447,
+    "cup_end_xyz": [
+      1.319,
+      2.189,
+      0.647
+    ],
+    "cup_to_tray_dxy_m": 0.032,
+    "cup_to_tray_d3_m": 0.032,
+    "cup_tilt_deg": 0.01,
+    "gripper_open_frac": 1.0,
+    "ee_to_cup_end_m": 0.109,
+    "cup_on_tray": true,
+    "stage_logs": [
+      {
+        "stage_idx": 0,
+        "terms": [
+          "pose_to",
+          "limit",
+          "clearance"
+        ],
+        "t_end_s": 36.7,
+        "base_xy": [
+          2.645,
+          0.017
+        ],
+        "cup_xyz": [
+          3.35,
+          -0.0,
+          0.635
+        ],
+        "cup_grasped": false
+      },
+      {
+        "stage_idx": 1,
+        "terms": [
+          "pose_to",
+          "limit",
+          "clearance"
+        ],
+        "t_end_s": 37.62,
+        "base_xy": [
+          2.647,
+          0.018
+        ],
+        "cup_xyz": [
+          3.35,
+          -0.0,
+          0.635
+        ],
+        "cup_grasped": false
+      },
+      {
+        "stage_idx": 2,
+        "terms": [
+          "gripper"
+        ],
+        "t_end_s": 38.37,
+        "base_xy": [
+          2.648,
+          0.018
+        ],
+        "cup_xyz": [
+          3.374,
+          0.017,
+          0.636
+        ],
+        "cup_grasped": true
+      },
+      {
+        "stage_idx": 3,
+        "terms": [
+          "pose_to",
+          "gripper",
+          "limit",
+          "clearance"
+        ],
+        "t_end_s": 38.97,
+        "base_xy": [
+          2.651,
+          0.02
+        ],
+        "cup_xyz": [
+          3.325,
+          0.049,
+          0.816
+        ],
+        "cup_grasped": true
+      },
+      {
+        "stage_idx": 4,
+        "terms": [
+          "pose_to",
+          "gripper",
+          "limit",
+          "clearance"
+        ],
+        "t_end_s": 75.01,
+        "base_xy": [
+          1.356,
+          1.493
+        ],
+        "cup_xyz": [
+          1.339,
+          2.196,
+          0.802
+        ],
+        "cup_grasped": true
+      },
+      {
+        "stage_idx": 5,
+        "terms": [
+          "pose_to",
+          "gripper",
+          "limit",
+          "clearance"
+        ],
+        "t_end_s": 75.71,
+        "base_xy": [
+          1.358,
+          1.481
+        ],
+        "cup_xyz": [
+          1.318,
+          2.191,
+          0.647
+        ],
+        "cup_grasped": true
+      },
+      {
+        "stage_idx": 6,
+        "terms": [
+          "gripper"
+        ],
+        "t_end_s": 77.76,
+        "base_xy": [
+          1.354,
+          1.492
+        ],
+        "cup_xyz": [
+          1.319,
+          2.189,
+          0.647
+        ],
+        "cup_grasped": false
+      }
+    ],
+    "pgov_outcome": {
+      "family": "mobile_manipulator",
+      "manip_mode": "place",
+      "dr_rollouts": 1,
+      "fell": false,
+      "fell_count": 0,
+      "non_support_contacts": [],
+      "worst_min_clearance_m": 0.068,
+      "clearance_floor_m": 0.12,
+      "obj_to_region_dxy_m": 0.032,
+      "obj_to_region_d3_m": 0.032,
+      "min_obj_progress_frac": 0.989,
+      "min_obj_disp_m": 2.986,
+      "max_obj_dz_m": 0.271,
+      "gripper_open_frac": 1.0,
+      "end_ee_to_obj_m": 0.109,
+      "min_ee_to_obj_m": 0.02,
+      "mean_time_s": 78.56
+    }
+  },
+  "all_candidates_summary": [
+    {
+      "cid": "C0",
+      "sample_count": 2,
+      "is_greedy": true,
+      "fell": false,
+      "n_obstacle_collisions": 1,
+      "min_clearance_m": 0.109,
+      "cup_lift_off_table_a_m": 0.004,
+      "cup_carry_dist_m": 0.0,
+      "cup_to_tray_dxy_m": 3.18,
+      "cup_on_tray": false,
+      "pgov_confident_pass": false,
+      "pgov_rank": [
+        1,
+        0.0,
+        -13.5233,
+        2
+      ]
+    },
+    {
+      "cid": "C1",
+      "sample_count": 2,
+      "is_greedy": false,
+      "fell": false,
+      "n_obstacle_collisions": 1,
+      "min_clearance_m": 0.109,
+      "cup_lift_off_table_a_m": 0.004,
+      "cup_carry_dist_m": 0.0,
+      "cup_to_tray_dxy_m": 3.18,
+      "cup_on_tray": false,
+      "pgov_confident_pass": false,
+      "pgov_rank": [
+        1,
+        0.0,
+        -13.5233,
+        2
+      ]
+    },
+    {
+      "cid": "C2",
+      "sample_count": 1,
+      "is_greedy": false,
+      "fell": true,
+      "n_obstacle_collisions": 1,
+      "min_clearance_m": 0.054,
+      "cup_lift_off_table_a_m": 0.254,
+      "cup_carry_dist_m": 4.38,
+      "cup_to_tray_dxy_m": 1.145,
+      "cup_on_tray": false,
+      "pgov_confident_pass": false,
+      "pgov_rank": [
+        0,
+        0.0,
+        -7.1041,
+        1
+      ]
+    },
+    {
+      "cid": "C3",
+      "sample_count": 1,
+      "is_greedy": false,
+      "fell": true,
+      "n_obstacle_collisions": 1,
+      "min_clearance_m": 0.072,
+      "cup_lift_off_table_a_m": 0.008,
+      "cup_carry_dist_m": 0.0,
+      "cup_to_tray_dxy_m": 1.596,
+      "cup_on_tray": false,
+      "pgov_confident_pass": false,
+      "pgov_rank": [
+        0,
+        0.0,
+        -12.2044,
+        1
+      ]
+    },
+    {
+      "cid": "C4",
+      "sample_count": 1,
+      "is_greedy": false,
+      "fell": true,
+      "n_obstacle_collisions": 2,
+      "min_clearance_m": 0.158,
+      "cup_lift_off_table_a_m": 0.002,
+      "cup_carry_dist_m": 0.0,
+      "cup_to_tray_dxy_m": 2.594,
+      "cup_on_tray": false,
+      "pgov_confident_pass": false,
+      "pgov_rank": [
+        0,
+        0.0,
+        -13.2624,
+        1
+      ]
+    },
+    {
+      "cid": "C5",
+      "sample_count": 1,
+      "is_greedy": false,
+      "fell": true,
+      "n_obstacle_collisions": 1,
+      "min_clearance_m": 0.054,
+      "cup_lift_off_table_a_m": 0.254,
+      "cup_carry_dist_m": 4.0,
+      "cup_to_tray_dxy_m": 0.497,
+      "cup_on_tray": false,
+      "pgov_confident_pass": false,
+      "pgov_rank": [
+        0,
+        0.0,
+        -2.1104,
+        1
+      ]
+    },
+    {
+      "cid": "C6",
+      "sample_count": 1,
+      "is_greedy": false,
+      "fell": false,
+      "n_obstacle_collisions": 0,
+      "min_clearance_m": 0.068,
+      "cup_lift_off_table_a_m": 0.271,
+      "cup_carry_dist_m": 5.447,
+      "cup_to_tray_dxy_m": 0.032,
+      "cup_on_tray": true,
+      "pgov_confident_pass": true,
+      "pgov_rank": [
+        1,
+        1.0,
+        4.6616,
+        1
+      ]
+    }
+  ]
+}
