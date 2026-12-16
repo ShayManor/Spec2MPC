@@ -1,0 +1,437 @@
+{
+  "benchmark": "unseen_ur5e_robosuite",
+  "n": 30,
+  "early_exit_n1_count": 6,
+  "methods": {
+    "greedy": {
+      "final": 18,
+      "any": 23,
+      "final_pct": 60.0,
+      "wilson_95ci": [
+        42.32,
+        75.41
+      ]
+    },
+    "unified_r0": {
+      "final": 26,
+      "any": 26,
+      "final_pct": 86.67,
+      "any_pct": 86.67,
+      "wilson_95ci": [
+        70.32,
+        94.69
+      ]
+    },
+    "n8_oracle": {
+      "final": 29,
+      "any": 29,
+      "final_pct": 96.67
+    }
+  },
+  "by_task": {
+    "Lift": {
+      "n": 5,
+      "greedy_final": 5,
+      "unified_final": 5,
+      "unified_any": 5,
+      "oracle_final": 5
+    },
+    "PickPlaceBread": {
+      "n": 5,
+      "greedy_final": 1,
+      "unified_final": 5,
+      "unified_any": 5,
+      "oracle_final": 5
+    },
+    "PickPlaceCan": {
+      "n": 5,
+      "greedy_final": 1,
+      "unified_final": 4,
+      "unified_any": 4,
+      "oracle_final": 5
+    },
+    "PickPlaceCereal": {
+      "n": 5,
+      "greedy_final": 4,
+      "unified_final": 4,
+      "unified_any": 4,
+      "oracle_final": 4
+    },
+    "PickPlaceMilk": {
+      "n": 5,
+      "greedy_final": 4,
+      "unified_final": 3,
+      "unified_any": 3,
+      "oracle_final": 5
+    },
+    "Stack": {
+      "n": 5,
+      "greedy_final": 3,
+      "unified_final": 5,
+      "unified_any": 5,
+      "oracle_final": 5
+    }
+  },
+  "episodes": [
+    {
+      "key": "ur5e__robosuite_Lift_s0",
+      "task_name": "Lift",
+      "stage": "early_exit_n1",
+      "selected_hash": "08b6209abe2b",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceBread_s0",
+      "task_name": "PickPlaceBread",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "68321e16d485",
+      "greedy_final": false,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_Lift_s1",
+      "task_name": "Lift",
+      "stage": "early_exit_n1",
+      "selected_hash": "08b6209abe2b",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceBread_s1",
+      "task_name": "PickPlaceBread",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "2d3574460ed9",
+      "greedy_final": false,
+      "greedy_any": false,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_Lift_s2",
+      "task_name": "Lift",
+      "stage": "early_exit_n1",
+      "selected_hash": "08b6209abe2b",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceBread_s2",
+      "task_name": "PickPlaceBread",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "921c81788f64",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_Lift_s3",
+      "task_name": "Lift",
+      "stage": "early_exit_n1",
+      "selected_hash": "08b6209abe2b",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceBread_s3",
+      "task_name": "PickPlaceBread",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "fe5c0e36ac38",
+      "greedy_final": false,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_Lift_s4",
+      "task_name": "Lift",
+      "stage": "early_exit_n1",
+      "selected_hash": "08b6209abe2b",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceBread_s4",
+      "task_name": "PickPlaceBread",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "977dec522d25",
+      "greedy_final": false,
+      "greedy_any": false,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_Stack_s0",
+      "task_name": "Stack",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "dab71fd9f41d",
+      "greedy_final": false,
+      "greedy_any": false,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCereal_s0",
+      "task_name": "PickPlaceCereal",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "9f2713b98f99",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_Stack_s1",
+      "task_name": "Stack",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "d873e6faf030",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCereal_s1",
+      "task_name": "PickPlaceCereal",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "e9b3c490cd78",
+      "greedy_final": false,
+      "greedy_any": false,
+      "unified_final": false,
+      "unified_any": false,
+      "oracle_final": false,
+      "oracle_any": false
+    },
+    {
+      "key": "ur5e__robosuite_Stack_s2",
+      "task_name": "Stack",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "d66a36b4d67a",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCereal_s2",
+      "task_name": "PickPlaceCereal",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "5c3ff27f85a3",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_Stack_s3",
+      "task_name": "Stack",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "ee5cbd7f610c",
+      "greedy_final": false,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCereal_s3",
+      "task_name": "PickPlaceCereal",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "e9b3c490cd78",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_Stack_s4",
+      "task_name": "Stack",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "d66a36b4d67a",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCereal_s4",
+      "task_name": "PickPlaceCereal",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "c0df61a002f2",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCan_s0",
+      "task_name": "PickPlaceCan",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "a69508b85cc6",
+      "greedy_final": false,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCan_s1",
+      "task_name": "PickPlaceCan",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "a69508b85cc6",
+      "greedy_final": false,
+      "greedy_any": false,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCan_s2",
+      "task_name": "PickPlaceCan",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "1e4863fbe134",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCan_s3",
+      "task_name": "PickPlaceCan",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "23fbc93ae68c",
+      "greedy_final": false,
+      "greedy_any": false,
+      "unified_final": false,
+      "unified_any": false,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceCan_s4",
+      "task_name": "PickPlaceCan",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "a69508b85cc6",
+      "greedy_final": false,
+      "greedy_any": false,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceMilk_s0",
+      "task_name": "PickPlaceMilk",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "10dbbbd09182",
+      "greedy_final": false,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceMilk_s1",
+      "task_name": "PickPlaceMilk",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "6cbd9f6315d7",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": false,
+      "unified_any": false,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceMilk_s2",
+      "task_name": "PickPlaceMilk",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "c387008677f7",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": false,
+      "unified_any": false,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceMilk_s3",
+      "task_name": "PickPlaceMilk",
+      "stage": "unified_pgov_n8",
+      "selected_hash": "934d2b5b467f",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    },
+    {
+      "key": "ur5e__robosuite_PickPlaceMilk_s4",
+      "task_name": "PickPlaceMilk",
+      "stage": "early_exit_n1",
+      "selected_hash": "09e1d88bd9b3",
+      "greedy_final": true,
+      "greedy_any": true,
+      "unified_final": true,
+      "unified_any": true,
+      "oracle_final": true,
+      "oracle_any": true
+    }
+  ]
+}

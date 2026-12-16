@@ -1,0 +1,65 @@
+{
+  "benchmark": "commonroad",
+  "results": {
+    "unified_r0": {
+      "n": 53,
+      "pass": 18,
+      "pass_rate": 0.3396,
+      "wilson_95ci": [
+        0.2269,
+        0.4741
+      ],
+      "collisions": 14,
+      "meta": {
+        "ee_g": 5,
+        "ee_r0": 0,
+        "r1": 0
+      }
+    },
+    "unified_r1_k6_native": {
+      "n": 53,
+      "pass": 23,
+      "pass_rate": 0.434,
+      "wilson_95ci": [
+        0.3095,
+        0.5673
+      ],
+      "collisions": 8,
+      "meta": {
+        "ee_g": 5,
+        "ee_r0": 5,
+        "r1": 42
+      }
+    },
+    "unified_r1_k6_base_qwen": {
+      "n": 53,
+      "pass": 20,
+      "pass_rate": 0.3774,
+      "wilson_95ci": [
+        0.2594,
+        0.5119
+      ],
+      "collisions": 12,
+      "meta": {
+        "ee_g": 5,
+        "ee_r0": 5,
+        "r1": 42
+      }
+    },
+    "oracle_r1_k6_native": {
+      "n": 53,
+      "pass": 31,
+      "pass_rate": 0.5849,
+      "wilson_95ci": [
+        0.4509,
+        0.7074
+      ],
+      "collisions": 7,
+      "meta": {
+        "ee_g": 0,
+        "ee_r0": 0,
+        "r1": 42
+      }
+    }
+  }
+}

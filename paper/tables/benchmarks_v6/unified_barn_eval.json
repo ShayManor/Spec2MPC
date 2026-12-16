@@ -1,0 +1,521 @@
+{
+  "benchmark": "icra_barn",
+  "n_episodes": 80,
+  "n_repaired_r1": 40,
+  "methods": {
+    "unified_r0": {
+      "n": 80,
+      "pass": 49,
+      "pass_pct": 61.2,
+      "wilson_ci_95": [
+        50.3,
+        71.2
+      ],
+      "coll": 0,
+      "mean_barn": 0.1478,
+      "by_style": {
+        "default": "34/50",
+        "fast": "14/15",
+        "careful": "1/15"
+      }
+    },
+    "unified_r1": {
+      "n": 80,
+      "pass": 79,
+      "pass_pct": 98.8,
+      "wilson_ci_95": [
+        93.3,
+        99.8
+      ],
+      "coll": 0,
+      "mean_barn": 0.2456,
+      "by_style": {
+        "default": "49/50",
+        "fast": "15/15",
+        "careful": "15/15"
+      }
+    }
+  },
+  "chosen": {
+    "barn/world_2/10020": {
+      "r0": "1e59852a0a7e",
+      "r1": "9dc3e5445a49",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_30/10300": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_62/10620": {
+      "r0": "1e59852a0a7e",
+      "r1": "4ca5d6fb65f5",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_80/10800": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_98/10980": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_103/11030": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_114/11140": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_121/11210": {
+      "r0": "1e59852a0a7e",
+      "r1": "9dc3e5445a49",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_127/11270": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_137/11370": {
+      "r0": "fc858cd61550",
+      "r1": "fc858cd61550",
+      "style": "default",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_140/11400": {
+      "r0": "d8e9100d47b1",
+      "r1": "d8e9100d47b1",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_147/11470": {
+      "r0": "1e59852a0a7e",
+      "r1": "9dc3e5445a49",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_151/11510": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_157/11570": {
+      "r0": "1e59852a0a7e",
+      "r1": "dd9465215efb",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_162/11620": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_169/11690": {
+      "r0": "1e59852a0a7e",
+      "r1": "1e59852a0a7e",
+      "style": "default",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_173/11730": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_179/11790": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_182/11820": {
+      "r0": "1e59852a0a7e",
+      "r1": "4ca5d6fb65f5",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_187/11870": {
+      "r0": "b4a6d1ea394d",
+      "r1": "0e4a75abb0d8",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_190/11900": {
+      "r0": "4fdbb8766bb8",
+      "r1": "4fdbb8766bb8",
+      "style": "default",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_193/11930": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_197/11970": {
+      "r0": "cbcac2afa8f7",
+      "r1": "cbcac2afa8f7",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_202/12020": {
+      "r0": "9193643c351f",
+      "r1": "9193643c351f",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_205/12050": {
+      "r0": "1e59852a0a7e",
+      "r1": "1e59852a0a7e",
+      "style": "default",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_208/12080": {
+      "r0": "1e59852a0a7e",
+      "r1": "9203288e00cf",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_212/12120": {
+      "r0": "4fdbb8766bb8",
+      "r1": "4fdbb8766bb8",
+      "style": "default",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_217/12170": {
+      "r0": "9193643c351f",
+      "r1": "d3e5d585174d",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_220/12200": {
+      "r0": "1b015b680f4e",
+      "r1": "1b015b680f4e",
+      "style": "default",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_224/12240": {
+      "r0": "1e59852a0a7e",
+      "r1": "9dc3e5445a49",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_228/12280": {
+      "r0": "8e2c6bdcda1f",
+      "r1": "d3e5d585174d",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_234/12340": {
+      "r0": "4fdbb8766bb8",
+      "r1": "84febefe5f25",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_238/12380": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_242/12420": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_245/12450": {
+      "r0": "53a0e70e3564",
+      "r1": "3a870ac13a07",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_250/12500": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_253/12530": {
+      "r0": "1f8af8881951",
+      "r1": "3a870ac13a07",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_256/12560": {
+      "r0": "9013886b3bb5",
+      "r1": "af22721dcdcc",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_260/12600": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_264/12640": {
+      "r0": "cbcac2afa8f7",
+      "r1": "cbcac2afa8f7",
+      "style": "default",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_267/12670": {
+      "r0": "1588d111c3c2",
+      "r1": "1588d111c3c2",
+      "style": "default",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_271/12710": {
+      "r0": "1588d111c3c2",
+      "r1": "25f2a9c37e5d",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_275/12750": {
+      "r0": "1e59852a0a7e",
+      "r1": "4ca5d6fb65f5",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_279/12790": {
+      "r0": "1e59852a0a7e",
+      "r1": "85da9892c5da",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_282/12820": {
+      "r0": "1588d111c3c2",
+      "r1": "984e84858d67",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_285/12850": {
+      "r0": "53a0e70e3564",
+      "r1": "9dc3e5445a49",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_288/12880": {
+      "r0": "1e59852a0a7e",
+      "r1": "9dc3e5445a49",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_293/12930": {
+      "r0": "1e59852a0a7e",
+      "r1": "1e59852a0a7e",
+      "style": "default",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_296/12960": {
+      "r0": "1e59852a0a7e",
+      "r1": "1e59852a0a7e",
+      "style": "default",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_299/12990": {
+      "r0": "1588d111c3c2",
+      "r1": "984e84858d67",
+      "style": "default",
+      "stage": "repair_r1"
+    },
+    "barn/world_2/10021": {
+      "r0": "62bdb172f270",
+      "r1": "62bdb172f270",
+      "style": "fast",
+      "stage": "pgov_n8_clean"
+    },
+    "barn/world_98/10981": {
+      "r0": "cef74da459fc",
+      "r1": "cef74da459fc",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_121/11211": {
+      "r0": "f2a52bc3bf58",
+      "r1": "f2a52bc3bf58",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_140/11401": {
+      "r0": "cef74da459fc",
+      "r1": "cef74da459fc",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_162/11621": {
+      "r0": "f2a52bc3bf58",
+      "r1": "f2a52bc3bf58",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_182/11821": {
+      "r0": "cef74da459fc",
+      "r1": "cef74da459fc",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_193/11931": {
+      "r0": "62bdb172f270",
+      "r1": "89388532d5af",
+      "style": "fast",
+      "stage": "repair_r1"
+    },
+    "barn/world_205/12051": {
+      "r0": "cef74da459fc",
+      "r1": "cef74da459fc",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_220/12201": {
+      "r0": "f2a52bc3bf58",
+      "r1": "f2a52bc3bf58",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_238/12381": {
+      "r0": "cef74da459fc",
+      "r1": "cef74da459fc",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_250/12501": {
+      "r0": "cef74da459fc",
+      "r1": "cef74da459fc",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_260/12601": {
+      "r0": "cef74da459fc",
+      "r1": "cef74da459fc",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_275/12751": {
+      "r0": "cef74da459fc",
+      "r1": "cef74da459fc",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_288/12881": {
+      "r0": "44c7d1f04a2e",
+      "r1": "ad8db9309c30",
+      "style": "fast",
+      "stage": "repair_r1"
+    },
+    "barn/world_299/12991": {
+      "r0": "cef74da459fc",
+      "r1": "cef74da459fc",
+      "style": "fast",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_2/10022": {
+      "r0": "308b9c6fa4b9",
+      "r1": "5baa61af1b1b",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_98/10982": {
+      "r0": "eb5ccd958f2c",
+      "r1": "eb5ccd958f2c",
+      "style": "careful",
+      "stage": "early_exit_n1"
+    },
+    "barn/world_121/11212": {
+      "r0": "c80350bdf69f",
+      "r1": "98c8b6642a6e",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_140/11402": {
+      "r0": "67cda95126fc",
+      "r1": "5baa61af1b1b",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_162/11622": {
+      "r0": "c80350bdf69f",
+      "r1": "c4b6612dff8c",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_182/11822": {
+      "r0": "11b60912ae33",
+      "r1": "8b3ab3ed34c7",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_193/11932": {
+      "r0": "74cbff822776",
+      "r1": "2a1328975e1c",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_205/12052": {
+      "r0": "dc09e634eb0d",
+      "r1": "98c8b6642a6e",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_220/12202": {
+      "r0": "eb5ccd958f2c",
+      "r1": "c9f45e8bc0de",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_238/12382": {
+      "r0": "308b9c6fa4b9",
+      "r1": "d112c72537d6",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_250/12502": {
+      "r0": "58ad31be620f",
+      "r1": "f4bdc11b1dd0",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_260/12602": {
+      "r0": "c80350bdf69f",
+      "r1": "88d2c6e7e524",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_275/12752": {
+      "r0": "c80350bdf69f",
+      "r1": "f4bdc11b1dd0",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_288/12882": {
+      "r0": "c80350bdf69f",
+      "r1": "f4bdc11b1dd0",
+      "style": "careful",
+      "stage": "repair_r1"
+    },
+    "barn/world_299/12992": {
+      "r0": "dc09e634eb0d",
+      "r1": "e00a481dc47d",
+      "style": "careful",
+      "stage": "repair_r1"
+    }
+  }
+}

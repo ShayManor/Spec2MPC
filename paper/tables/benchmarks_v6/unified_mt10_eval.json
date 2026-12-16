@@ -1,0 +1,5649 @@
+{
+  "benchmark": "metaworld_mt10",
+  "prompt_config": {
+    "docs": true,
+    "compact": true,
+    "n_examples": 0
+  },
+  "early_exit_tasks": [
+    "button-press-topdown-v3"
+  ],
+  "exit_stages": {
+    "reach-v3": "unified_pgov_n8",
+    "push-v3": "repair_r1_base",
+    "pick-place-v3": "repair_r1_base",
+    "door-open-v3": "repair_r1_base",
+    "drawer-open-v3": "needs_repair",
+    "drawer-close-v3": "needs_repair",
+    "button-press-topdown-v3": "early_exit_n1",
+    "peg-insert-side-v3": "needs_repair",
+    "window-open-v3": "needs_repair",
+    "window-close-v3": "needs_repair"
+  },
+  "summaries": {
+    "greedy": {
+      "method": "greedy",
+      "pass": 41,
+      "n": 50,
+      "pct": 82.0,
+      "wilson_95_ci": [
+        69.2,
+        90.23
+      ],
+      "pass_final_step": 31,
+      "pct_final_step": 62.0,
+      "wilson_95_ci_final": [
+        48.15,
+        74.14
+      ],
+      "by_task": {
+        "reach-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "push-v3": {
+          "pass": 3,
+          "pass_final_step": 2,
+          "n": 5
+        },
+        "pick-place-v3": {
+          "pass": 3,
+          "pass_final_step": 0,
+          "n": 5
+        },
+        "door-open-v3": {
+          "pass": 5,
+          "pass_final_step": 2,
+          "n": 5
+        },
+        "drawer-open-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "drawer-close-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "button-press-topdown-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "peg-insert-side-v3": {
+          "pass": 0,
+          "pass_final_step": 0,
+          "n": 5
+        },
+        "window-open-v3": {
+          "pass": 5,
+          "pass_final_step": 2,
+          "n": 5
+        },
+        "window-close-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        }
+      }
+    },
+    "unified_r0": {
+      "method": "unified_r0",
+      "pass": 40,
+      "n": 50,
+      "pct": 80.0,
+      "wilson_95_ci": [
+        66.96,
+        88.76
+      ],
+      "pass_final_step": 32,
+      "pct_final_step": 64.0,
+      "wilson_95_ci_final": [
+        50.14,
+        75.86
+      ],
+      "by_task": {
+        "reach-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "push-v3": {
+          "pass": 1,
+          "pass_final_step": 1,
+          "n": 5
+        },
+        "pick-place-v3": {
+          "pass": 4,
+          "pass_final_step": 0,
+          "n": 5
+        },
+        "door-open-v3": {
+          "pass": 5,
+          "pass_final_step": 4,
+          "n": 5
+        },
+        "drawer-open-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "drawer-close-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "button-press-topdown-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "peg-insert-side-v3": {
+          "pass": 0,
+          "pass_final_step": 0,
+          "n": 5
+        },
+        "window-open-v3": {
+          "pass": 5,
+          "pass_final_step": 2,
+          "n": 5
+        },
+        "window-close-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        }
+      }
+    },
+    "unified_r1_base": {
+      "method": "unified_r1_base",
+      "pass": 41,
+      "n": 50,
+      "pct": 82.0,
+      "wilson_95_ci": [
+        69.2,
+        90.23
+      ],
+      "pass_final_step": 36,
+      "pct_final_step": 72.0,
+      "wilson_95_ci_final": [
+        58.33,
+        82.53
+      ],
+      "by_task": {
+        "reach-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "push-v3": {
+          "pass": 2,
+          "pass_final_step": 2,
+          "n": 5
+        },
+        "pick-place-v3": {
+          "pass": 4,
+          "pass_final_step": 4,
+          "n": 5
+        },
+        "door-open-v3": {
+          "pass": 5,
+          "pass_final_step": 3,
+          "n": 5
+        },
+        "drawer-open-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "drawer-close-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "button-press-topdown-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "peg-insert-side-v3": {
+          "pass": 0,
+          "pass_final_step": 0,
+          "n": 5
+        },
+        "window-open-v3": {
+          "pass": 5,
+          "pass_final_step": 2,
+          "n": 5
+        },
+        "window-close-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        }
+      }
+    },
+    "unified_r1_native": {
+      "method": "unified_r1_native",
+      "pass": 41,
+      "n": 50,
+      "pct": 82.0,
+      "wilson_95_ci": [
+        69.2,
+        90.23
+      ],
+      "pass_final_step": 32,
+      "pct_final_step": 64.0,
+      "wilson_95_ci_final": [
+        50.14,
+        75.86
+      ],
+      "by_task": {
+        "reach-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "push-v3": {
+          "pass": 2,
+          "pass_final_step": 1,
+          "n": 5
+        },
+        "pick-place-v3": {
+          "pass": 4,
+          "pass_final_step": 0,
+          "n": 5
+        },
+        "door-open-v3": {
+          "pass": 5,
+          "pass_final_step": 4,
+          "n": 5
+        },
+        "drawer-open-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "drawer-close-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "button-press-topdown-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        },
+        "peg-insert-side-v3": {
+          "pass": 0,
+          "pass_final_step": 0,
+          "n": 5
+        },
+        "window-open-v3": {
+          "pass": 5,
+          "pass_final_step": 2,
+          "n": 5
+        },
+        "window-close-v3": {
+          "pass": 5,
+          "pass_final_step": 5,
+          "n": 5
+        }
+      }
+    }
+  },
+  "programs": {
+    "greedy": {
+      "reach-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.12
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.02
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.02
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "push-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "pick-place-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.1,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.01,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "gripper_closed",
+              "args": [],
+              "params": {}
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.1,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "door-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "drawer-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "drawer-close-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "button-press-topdown-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "peg-insert-side-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.08,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.01,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "window-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.01,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "window-close-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    "unified_r0": {
+      "reach-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 15.0
+                }
+              },
+              {
+                "type": "smooth",
+                "args": [],
+                "params": {
+                  "w": 2.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 20.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 2.0
+              }
+            }
+          }
+        ]
+      },
+      "push-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.02,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.02,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "pick-place-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.1,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "gripper_closed",
+              "args": [],
+              "params": {}
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.1,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "door-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.08,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "drawer-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "drawer-close-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "button-press-topdown-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "peg-insert-side-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.08,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "window-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "window-close-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    "unified_r1_base": {
+      "reach-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 15.0
+                }
+              },
+              {
+                "type": "smooth",
+                "args": [],
+                "params": {
+                  "w": 2.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 20.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 2.0
+              }
+            }
+          }
+        ]
+      },
+      "push-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.12,
+                  "z_offset_m": 0.08,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.06,
+                  "z_offset_m": 0.01,
+                  "w_pos": 50.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.02,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.02,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 0.5
+              }
+            }
+          }
+        ]
+      },
+      "pick-place-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.1,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "gripper_closed",
+              "args": [],
+              "params": {}
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "hold"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.5
+              }
+            }
+          }
+        ]
+      },
+      "door-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.12,
+                  "y_offset_m": 0.06,
+                  "z_offset_m": 0.08,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "drawer-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "drawer-close-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "button-press-topdown-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "peg-insert-side-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.08,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "window-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "window-close-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    "unified_r1_native": {
+      "reach-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 15.0
+                }
+              },
+              {
+                "type": "smooth",
+                "args": [],
+                "params": {
+                  "w": 2.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 20.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 2.0
+              }
+            }
+          }
+        ]
+      },
+      "push-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.02,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.02,
+                  "w_pos": 25.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "pick-place-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.1,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "gripper_closed",
+              "args": [],
+              "params": {}
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.1,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "door-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.08,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "drawer-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "open"
+                ],
+                "params": {}
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "drawer-close-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "button-press-topdown-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "peg-insert-side-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.08,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.06,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "window-open-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "w_pos": 20.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "window-close-v3": {
+        "stages": [
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.08,
+                  "z_offset_m": 0.06,
+                  "w_pos": 35.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.03
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "obj"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": -0.02,
+                  "z_offset_m": 0.0,
+                  "w_pos": 40.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "obj"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 45.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "dist_below",
+              "args": [
+                "ee",
+                "goal"
+              ],
+              "params": {
+                "d": 0.02
+              }
+            }
+          },
+          {
+            "terms": [
+              {
+                "type": "pose_to",
+                "args": [
+                  "ee",
+                  "goal"
+                ],
+                "params": {
+                  "x_offset_m": 0.0,
+                  "y_offset_m": 0.0,
+                  "z_offset_m": 0.0,
+                  "w_pos": 30.0
+                }
+              },
+              {
+                "type": "gripper",
+                "args": [
+                  "close"
+                ],
+                "params": {
+                  "force_N": 30.0
+                }
+              }
+            ],
+            "until": {
+              "type": "timeout",
+              "args": [],
+              "params": {
+                "t_s": 1.0
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "wall_s": 1146.0
+}
