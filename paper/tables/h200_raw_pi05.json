@@ -1,0 +1,39 @@
+{
+  "hardware": {
+    "gpu_name": "NVIDIA H200",
+    "gpu_mem_gb": 139.8,
+    "gpu_count": 1,
+    "nvidia_smi": "NVIDIA H200, 143771 MiB, 620.70.06",
+    "platform": "Modal 1x H200"
+  },
+  "model": "pi0.5 (PaliGemma-3B + Gemma-300M Action Expert, 2x224px, 10-step flow matching, 50-step chunk, BF16)",
+  "params_b": 2.708,
+  "chunk_size": 50,
+  "denoise_steps": 10,
+  "eager_bf16": {
+    "chunk_stats": {
+      "n": 30,
+      "mean_ms": 67.48,
+      "std_ms": 3.24,
+      "p50_ms": 66.21,
+      "p90_ms": 73.48,
+      "min_ms": 65.47,
+      "max_ms": 78.25
+    },
+    "chunk_hz": 14.82,
+    "amortized_per_step_ms": 1.35
+  },
+  "compiled_bf16": {
+    "chunk_stats": {
+      "n": 30,
+      "mean_ms": 32.88,
+      "std_ms": 0.37,
+      "p50_ms": 32.87,
+      "p90_ms": 33.4,
+      "min_ms": 32.32,
+      "max_ms": 33.77
+    },
+    "chunk_hz": 30.41,
+    "amortized_per_step_ms": 0.658
+  }
+}

@@ -1,0 +1,40 @@
+% Auto-generated from audited 1x NVIDIA H200 Modal measurements (latency_h200_results.json)
+\begin{table*}[t]
+\centering
+\caption{Standardized 1$\times$ NVIDIA H200 (141\,GB HBM3e) latency benchmark on Modal. Top: vLLM FP8 (\texttt{Qwen3.8-27B-FP8} + SFT LoRA, $n=10$ multi-benchmark prompts; sequential OaP $n=6$) batched synthesis, verification, and end-to-end planning latency. Bottom: true closed-loop \texttt{OracleMPC.step()} latency ($n=60$ steady-state steps including spline sampling, CostScript evaluation, safety floor, and observation), raw physics rollout kernel lower bounds, and SOTA baseline control-loop speeds on the same 1$\times$ H200 host.}
+\label{tab:latency_h200}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Planning Component / End-to-End Method (1$\times$ H200)} & \textbf{Mean (s)} & \textbf{p50 (s)} & \textbf{p90 (s)} & \textbf{Speedup / Note} & \textbf{API (\$)} \\
+\midrule
+VLC Greedy ($N=1$, guided JSON, LoRA) & 5.18 & 5.42 & 6.24 & 1.00$\times$ (100\% valid) & \$0.00 \\
+VLC Batched $N=4$ (1 GPU request, 3.4 uniq.) & 7.36 & 6.42 & 9.89 & 2.82$\times$ vs seq. (1.42$\times$ $N{=}1$) & \$0.00 \\
+VLC Batched $N=8$ (1 GPU request, 5.5 uniq.) & 8.67 & 7.56 & 12.33 & 4.78$\times$ vs seq. (1.67$\times$ $N{=}1$) & \$0.00 \\
+VLC Batched $N=16$ (1 GPU request, 9.2 uniq.) & 12.39 & 10.87 & 19.59 & 6.69$\times$ vs seq. (2.39$\times$ $N{=}1$) & \$0.00 \\
+Local \texttt{Qwen3.8-27B-FP8} PGOV Selection & 0.81 & 0.81 & 0.91 & Rubric-free verifier & \$0.00 \\
+Local \texttt{Qwen3.8-27B-FP8} $R{=}1$ Physics Repair & 6.22 & 5.83 & 8.98 & Triggered only on fail & \$0.00 \\
+\midrule
+\textbf{Adaptive VLC (Held-Out, EE 62\% $\to$ $N{=}8$ Heur.)} & \textbf{13.27} & --- & --- & \textbf{6.3$\times$ vs OaP $B{=}8$} & \textbf{\$0.00} \\
+\textbf{Adaptive VLC (Held-Out, EE 62\% $\to$ $N{=}16$ Qwen)} & \textbf{16.91} & --- & --- & \textbf{5.0$\times$ vs OaP $B{=}8$} & \textbf{\$0.00} \\
+\textbf{Adaptive VLC (BARN, $M{=}2$ DR, EE 10\%, $R{=}1$ 40\%)} & \textbf{35.18} & --- & --- & \textbf{2.4$\times$ vs OaP $B{=}8$ (5.4$\times$ API)} & \textbf{\$0.00} \\
+\textbf{Adaptive VLC (CommonRoad, CPU $M{=}2$, $K{=}6$ $R{=}1$ 89\%)} & \textbf{127.73} & --- & --- & \textbf{1.58$\times$ vs API (0.74$\times$ vs local 95.0\,s; $K{=}1$: 86.0\,s)} & \textbf{\$0.00} \\
+Always-On Batched $N{=}8$ PGOV ($M{=}2$ DR) & 24.55 & --- & --- & 5.5 uniq. $\times$ 2 seeds MJX & \$0.00 \\
+Always-On Batched $N{=}8$ PGOV + $R{=}1$ ($M{=}2$ DR) & 34.64 & --- & --- & Direct $N{=}8$ + 100\% $R{=}1$ (no $N{=}1$) & \$0.00 \\
+Sequential OaP (\texttt{Qwen3.8-27B-FP8}, $B{=}3$ / $B{=}8$) & 35.8 / 83.9 & --- & --- & Sequential sim-refine (H200) & \$0.00 \\
+Sequential OaP (\texttt{gpt-6.1-sol}, $B{=}3$ / $B{=}8$)$^\dagger$ & 84.3 / 190.4 & --- & --- & External OpenAI API + H200 DR & \$0.06 / \$0.12 \\
+\midrule
+\textbf{Closed-Loop Controller / Policy (1$\times$ H200)} & \textbf{Step (ms)} & \textbf{p50 (ms)} & \textbf{p90 (ms)} & \textbf{Loop Rate (Hz)} & \textbf{Backend} \\
+\midrule
+\textbf{Full MPC Loop (BARN \texttt{rover2d}, replan 1 / 2)} & \textbf{14.96 / 9.70} & 14.98 / 9.80 & 15.50 / 15.75 & \textbf{66.8 / 103.1\,Hz} (20\,Hz req.) & MJX-H200 \\
+\textbf{Full MPC Loop (CommonRoad \texttt{kart}, replan 1 / 2)} & \textbf{9.85 / 6.32} & 9.69 / 6.12 & 10.14 / 9.36 & \textbf{101.5 / 158.2\,Hz} (25\,Hz req.) & MuJoCo CPU \\
+Rollout Kernel Lower Bound (\texttt{panda} / \texttt{go2} / \texttt{h1})$^\ddagger$ & 17.29 / 36.28 / 31.40 & 17.29 / 36.02 / 31.24 & --- & 57.8 / 27.6 / 31.8\,Hz & CPU / MJX / CPU \\
+$\pi_{0.5}$ VLA (2.71B, 10-step flow, 50-step chunk) & 32.88 (67.5) & 32.87 & 33.40 & 30.4\,Hz chunk (eager 14.8) & H200 BF16 \\
+TD-MPC2 World Model (5.4M / 15.4M, 6-iter MPPI) & 12.88 / 12.60 & 12.77 & 13.98 & 77.6 / 79.4\,Hz & H200 CUDA \\
+APPLD-style DWA / DWA-Tuned / Nav2-MPPI-Fast & 0.70 / 0.85 / 10.28 & --- & --- & 1429 / 1176 / 97\,Hz & CPU (60\,ms init) \\
+Werling Lattice (CR-RP) / IDM+MOBIL / PPO & 1.41 / 0.18 / 0.13 & --- & --- & 709 / 5556 / 7692\,Hz & CPU \\
+\bottomrule
+\multicolumn{6}{l}{\scriptsize $^\dagger$External OpenAI API wall time (111 logged BARN calls) + 1$\times$ H200 dry-run (not H200 LLM inference). $^\ddagger$Raw MuJoCo/MJX physics rollout kernel throughput (lower bound on full MPC step time).} \\
+\end{tabular}
+\end{table*}

@@ -1,0 +1,312 @@
+{
+  "left_title": "(a) Five-Axis Component Ablations (Held-Out Suite + External)",
+  "right_title": "(b) 1\u00d7 H200 Latency\u2013Accuracy Trade-Off (Disjoint {s1,s2}, $0 Local)",
+  "ablation_rows": [
+    {
+      "axis": "1. Policy",
+      "label": "\u03c00.5 Fine-Tuned VLA",
+      "rate": 6.52,
+      "ci": [
+        3.55,
+        9.65
+      ],
+      "negative": true
+    },
+    {
+      "axis": "1. Policy",
+      "label": "gpt-6.1-sol 4-Shot",
+      "rate": 58.3,
+      "ci": [
+        49.65,
+        66.9
+      ],
+      "color": "#ef4444"
+    },
+    {
+      "axis": "1. Policy",
+      "label": "Qwen3.8-27B 4-Shot",
+      "rate": 65.44,
+      "ci": [
+        56.69,
+        73.8
+      ],
+      "color": "#f59e0b"
+    },
+    {
+      "axis": "1. Policy",
+      "label": "VLC SFT Greedy (N=1)",
+      "rate": 82.59,
+      "ci": [
+        76.41,
+        88.52
+      ],
+      "color": "#0d9488"
+    },
+    {
+      "axis": "2. Verifier",
+      "label": "Own-Terms Self-Score (N=16)",
+      "rate": 80.17,
+      "ci": [
+        73.43,
+        86.9
+      ],
+      "negative": true
+    },
+    {
+      "axis": "2. Verifier",
+      "label": "Majority Vote (N=8)",
+      "rate": 83.55,
+      "ci": [
+        77.74,
+        89.1
+      ]
+    },
+    {
+      "axis": "2. Verifier",
+      "label": "Zero-LLM PGOV Heuristic (N=8)",
+      "rate": 84.93,
+      "ci": [
+        79.12,
+        90.42
+      ],
+      "color": "#3b82f6"
+    },
+    {
+      "axis": "2. Verifier",
+      "label": "GPT-4.1 Indep. PGOV (N=16)",
+      "rate": 87.07,
+      "ci": [
+        82.09,
+        92.06
+      ],
+      "color": "#2563eb"
+    },
+    {
+      "axis": "2. Verifier",
+      "label": "Local Qwen3.8 PGOV (N=16, $0)*",
+      "rate": 90.91,
+      "ci": [
+        86.19,
+        95.35
+      ],
+      "highlight": true
+    },
+    {
+      "axis": "3. Adaptive",
+      "label": "Adaptive VLC (EE 62% \u2192 Qwen)",
+      "rate": 85.32,
+      "ci": [
+        79.46,
+        91.01
+      ],
+      "highlight": true
+    },
+    {
+      "axis": "4. DR Seeds",
+      "label": "M=1 Dry-Run (s0 \u2192 s2)",
+      "rate": 88.49,
+      "ci": [
+        83.08,
+        93.41
+      ],
+      "color": "#3b82f6"
+    },
+    {
+      "axis": "4. DR Seeds",
+      "label": "M=2 Dry-Run ({s0,s1} \u2192 s2)",
+      "rate": 90.62,
+      "ci": [
+        85.47,
+        95.43
+      ],
+      "highlight": true
+    },
+    {
+      "axis": "5. Repair",
+      "label": "BARN R=0 \u2192 R=1 (0 coll)",
+      "rate": 93.8,
+      "ci": [
+        86.2,
+        97.3
+      ],
+      "note": "+31.3 pp",
+      "highlight": true
+    },
+    {
+      "axis": "5. Repair",
+      "label": "CommonRoad R=0 \u2192 R=1",
+      "rate": 41.5,
+      "ci": [
+        29.3,
+        54.9
+      ],
+      "note": "+11.3 pp",
+      "highlight": true
+    }
+  ],
+  "pareto_points": [
+    {
+      "label": "Qwen3.8 4-Shot",
+      "category": "oap_red",
+      "on_frontier": false,
+      "latency_s": 2.42,
+      "pass_pct": 65.44,
+      "ci": [
+        56.69,
+        73.8
+      ],
+      "offset": [
+        7,
+        2
+      ],
+      "ha": "left",
+      "va": "bottom"
+    },
+    {
+      "label": "gpt-6.1-sol 4-Shot\n(External API)",
+      "category": "oap_api",
+      "on_frontier": false,
+      "latency_s": 17.56,
+      "pass_pct": 58.3,
+      "ci": [
+        49.65,
+        66.9
+      ],
+      "offset": [
+        -8,
+        0
+      ],
+      "ha": "right",
+      "va": "center"
+    },
+    {
+      "label": "VLC Greedy\n(N=1)",
+      "category": "vlc_greedy",
+      "on_frontier": true,
+      "latency_s": 5.18,
+      "pass_pct": 82.59,
+      "ci": [
+        76.41,
+        88.52
+      ],
+      "offset": [
+        -10,
+        0
+      ],
+      "ha": "right",
+      "va": "center"
+    },
+    {
+      "label": "Majority (N=8)",
+      "category": "heuristic",
+      "on_frontier": true,
+      "latency_s": 8.67,
+      "pass_pct": 83.55,
+      "ci": null,
+      "offset": [
+        0,
+        -18
+      ],
+      "ha": "center",
+      "va": "top"
+    },
+    {
+      "label": "Adaptive VLC\n(EE 62% \u2192 N=8 Heur.)",
+      "category": "adaptive_vlc",
+      "on_frontier": true,
+      "latency_s": 13.27,
+      "pass_pct": 84.86,
+      "ci": null,
+      "offset": [
+        -28,
+        22
+      ],
+      "ha": "center",
+      "va": "bottom"
+    },
+    {
+      "label": "Always-On Zero-LLM\nPGOV (N=8)",
+      "category": "heuristic",
+      "on_frontier": false,
+      "latency_s": 16.21,
+      "pass_pct": 84.93,
+      "ci": null,
+      "offset": [
+        -18,
+        -42
+      ],
+      "ha": "right",
+      "va": "top"
+    },
+    {
+      "label": "Adaptive VLC\n(EE \u2192 Qwen)",
+      "category": "adaptive_vlc_sub",
+      "on_frontier": true,
+      "latency_s": 16.91,
+      "pass_pct": 85.32,
+      "ci": [
+        79.46,
+        91.01
+      ],
+      "offset": [
+        10,
+        -2
+      ],
+      "ha": "left",
+      "va": "center"
+    },
+    {
+      "label": "Own-Terms (N=16)",
+      "category": "heuristic",
+      "on_frontier": false,
+      "latency_s": 25.0,
+      "pass_pct": 80.17,
+      "ci": null,
+      "offset": [
+        0,
+        -16
+      ],
+      "ha": "center",
+      "va": "top"
+    },
+    {
+      "label": "Local Qwen3.8 PGOV\n(N=16, $0)*",
+      "category": "vlc_always_on",
+      "on_frontier": true,
+      "latency_s": 25.81,
+      "pass_pct": 90.91,
+      "ci": [
+        86.19,
+        95.35
+      ],
+      "offset": [
+        10,
+        6
+      ],
+      "ha": "left",
+      "va": "bottom"
+    }
+  ],
+  "vertical_refs": [
+    {
+      "latency_s": 35.83,
+      "label": "Seq. OaP Qwen3.8 B=3 (35.8s)",
+      "y": 55.5,
+      "color": "#dc2626"
+    },
+    {
+      "latency_s": 83.88,
+      "label": "Seq. OaP Qwen3.8 B=8 / API B=3 (84s)",
+      "y": 55.5,
+      "color": "#991b1b"
+    }
+  ],
+  "ylim": [
+    54.0,
+    98.5
+  ],
+  "xlim": [
+    1.55,
+    130.0
+  ]
+}

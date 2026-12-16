@@ -1,0 +1,37 @@
+% Auto-generated from audited C4 strictly seed-disjoint ablations (c4_ablations_final.json)
+\begin{table*}[t]
+\centering
+\caption{C4 held-out multi-embodiment ablations ($n=150$ stratified cards across 6 robot families; reporting both 924-suite family-reweighted and unweighted pass rates on strictly disjoint held-out seeds $\{s_1,s_2\}$ after $s_0$ dry-run, zero rubric access).}
+\label{tab:c4_ablations}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Ablation Variant} & \textbf{Wtd. Pass} & \textbf{Unw. Pass} & \textbf{95\% CI (Wtd.)} & \textbf{1$\times$ H200} \\
+\midrule
+Axis 1: $\pi_{0.5}$ Fine-Tuned VLA ($n=150$) & 6.5\% & 8.7\% & [3.6, 9.7] & --- \\
+Axis 1: Frontier \texttt{gpt-6.1-sol} 4-Shot & 58.3\% & 54.7\% & [49.7, 66.9] & 17.6\,s (API) \\
+Axis 1: \texttt{Qwen3.8-27B} 4-Shot & 65.4\% & 67.3\% & [56.7, 73.8] & 2.42\,s \\
+Axis 1: Nearest-Neighbor Retrieval & 73.1\% & 72.0\% & [65.4, 80.3] & $<0.1$\,s \\
+Axis 1: VLC SFT-2 (No-Think) & 73.6\% & 72.0\% & [66.1, 80.5] & 5.18\,s \\
+Axis 1: VLC SFT-3 Greedy (stored) & 83.2\% & 81.3\% & [77.0, 89.0] & 5.18\,s \\
+\midrule
+Axis 2--3: VLC Greedy ($N=1$, disjoint $\{s_1,s_2\}$) & 82.6\% & 80.7\% & [76.4, 88.5] & 5.18\,s \\
+Axis 3: Own-Terms Self-Score ($N=16$) & 80.2\% & 78.7\% & [73.4, 86.9] & 25.00\,s \\
+Axis 3: Majority Vote ($N=8$) & 83.6\% & 80.7\% & [77.7, 89.1] & 8.67\,s \\
+Axis 3: Zero-LLM PGOV Heuristic ($N=8$) & 84.9\% & 83.3\% & [79.1, 90.4] & 16.21\,s \\
+Axis 3: GPT-4.1 Independent PGOV ($N=8$) & 86.5\% & 84.0\% & [81.1, 91.3] & 17.02\,s \\
+Axis 3: GPT-4.1 Independent PGOV ($N=16$) & 87.1\% & 85.3\% & [82.1, 92.1] & 25.81\,s \\
+\textbf{Axis 2: Adaptive VLC (EE $\to$ $N=8$ Zero-LLM Heur., \$0)} & \textbf{84.9\%} & \textbf{83.3\%} & \textbf{[78.9, 90.4]} & \textbf{13.27\,s} \\
+\textbf{Axis 2--3: Adaptive VLC (EE $\to$ Local Qwen3.8 PGOV, \$0)} & \textbf{85.3\%} & \textbf{84.7\%} & \textbf{[79.5, 91.0]} & \textbf{16.91\,s} \\
+Axis 3: Always-On Local Qwen3.8 PGOV ($N=16$, \$0 API) & 90.9\%$^\dagger$ & 90.0\% & [86.2, 95.4] & 25.81\,s \\
+Upper Bound: Oracle pass@16 (disjoint $\{s_1,s_2\}$) & 98.0\% & 97.3\% & [95.1, 99.8] & --- \\
+\midrule
+Axis 5 ($s_2$ disjoint): Greedy ($N=1$) & 84.9\% & 84.0\% & [78.6, 90.8] & --- \\
+Axis 5 ($s_2$ disjoint): $M=1$ Dry-Run ($s_0 \to s_2$) & 88.5\% & 87.3\% & [83.1, 93.4] & --- \\
+Axis 5 ($s_2$ disjoint): $M=2$ Dry-Run ($\{s_0,s_1\} \to s_2$) & 90.6\% & 90.0\% & [85.5, 95.4] & --- \\
+\bottomrule
+\multicolumn{5}{l}{\scriptsize $^\dagger$Uses greedy fallback on 6 arm tasks lacking dry-run summary \texttt{.npz} files (matching GPT-4.1); strict no-fallback bound is 86.7\% wtd. / 87.3\% unw.} \\
+\multicolumn{5}{l}{\scriptsize Seed-sibling sensitivity ($n=144$, excluding 6 cards with a train seed-sibling): Greedy 82.0\%, GPT-4.1 $N{=}16$ 86.6\%, Local Qwen3.8 $N{=}16$ 90.6\% (no-fallback 86.2\%).} \\
+\end{tabular}
+\end{table*}

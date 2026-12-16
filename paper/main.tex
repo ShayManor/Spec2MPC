@@ -1,0 +1,387 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{microtype}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\setlength{\dbltextfloatsep}{5pt plus 1pt minus 2pt}
+\setlength{\textfloatsep}{5pt plus 1pt minus 2pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\intextsep}{4pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{0pt}
+
+\newcommand{\vlc}{Adaptive VLC}
+\newcommand{\term}[1]{\textsf{#1}}
+\raggedbottom
+
+\title{Vision-Language-Controllers (VLCs): Adaptive Physics-Verified MPC Program Synthesis across Embodiments}
+
+\author{Anonymous Authors}
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+\maketitle
+
+\begin{abstract}
+Vision-language models provide broad semantic grounding, yet converting language commands into safe closed-loop robot motion across diverse embodiments remains difficult.
+End-to-end vision-language-action (VLA) policies emit low-level motor commands directly, so they lack explicit safety constraints and degrade under distribution shift or unseen robots.
+Prompting frontier models to edit model predictive control (MPC) objectives keeps dynamics in the loop, though serial API refinement adds high planning latency, recurring fees, and uncalibrated errors.
+We present Adaptive Vision-Language-Controllers (\vlc{}), a fine-tuned local model (Qwen3.8-27B) that compiles language commands and text-serialized 3D scene graphs into grammar-constrained, multi-stage MPC programs verified via rubric-free MuJoCo dry-runs.
+An early-exit cascade deploys greedy programs when multi-seed dry-runs are safe and complete, escalates hard scenes to one batched parallel verification pass, and runs one local physics repair round ($R{=}1$) when needed at zero external API cost.
+Across CommonRoad dynamic traffic, BARN corridors, and Meta-World MT10, \vlc{} ($R{=}1$) has the highest pass rate among 23 deployable methods on CommonRoad (41.5\%), passes 93.8\% on BARN with zero collisions, runs 2.4$\times$--6.3$\times$ faster on one H200 GPU than sequential VLM-MPC refinement on BARN and the held-out suite (though slower than local refinement on CPU-bound CommonRoad), and transfers zero-shot to unseen robots within seen morphology families including Boston Dynamics Spot.
+\end{abstract}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.73\textwidth]{fig1_hero_overlays.pdf}
+    \caption{Closed-loop trajectories for Adaptive VLC (green), failed baselines (red $\times$), and passing baselines across BARN, CommonRoad, Meta-World, and zero-shot Boston Dynamics Spot.}
+    \label{fig:hero}
+\end{figure*}
+
+\section{Introduction}
+\label{sec:intro}
+
+Vision-language models (VLMs) supply broad semantic grounding, yet turning language commands into safe closed-loop physical control remains an open bottleneck.
+Vision-language-action (VLA) models such as OpenVLA~\cite{kim2024openvla}, Octo~\cite{ghosh2024octo}, CrossFormer~\cite{doshi2024crossformer}, $\pi_0$~\cite{black2024pi0}, and $\pi_{0.5}$~\cite{pi2025pi05} predict low-level actions directly from images and text.
+Because raw actions are direct outputs of a neural network without an embedded dynamics model, VLA policies cannot enforce collision clearance or kinematic bounds by construction, drop sharply under visual or task perturbations~\cite{fei2026liberoplus}, and remain tied to their training action spaces.
+
+Keeping a model predictive controller (MPC) in the control loop separates intent from actuation~\cite{yu2023languagetorewards,sha2023languagempc,martinezbaselga2024heyrobot,lu2026oap}.
+Under this Vision-Language-Controller (VLC) interface, a language model specifies \emph{what} cost terms, targets, stage transitions, and speed or clearance margins the task requires, while the robot's physics model and receding-horizon optimizer compute \emph{how} to actuate motors at 20--100\,Hz.
+Prior VLM-MPC systems prompt proprietary frontier models zero-shot or through serial draft-review-repair loops such as Objectives as Policies (OaP)~\cite{lu2026oap}, which adds uncalibrated controller errors, sequential API latency, and per-episode fees.
+Fine-tuning a local model removes API cost and lowers latency, yet greedy decoding still produces geometric or dynamic failures in tight corridors, moving traffic, and contact-rich manipulation.
+
+We reduce this accuracy-latency tradeoff with \vlc{}, a fine-tuned local 27B VLM (Qwen3.8-27B in FP8) that synthesizes grammar-constrained CostScript programs for a universal safety-floored MuJoCo/MJX MPC solver~\cite{todorov2012mujoco,howell2022predictivesampling}.
+Before motion starts, an early-exit cascade verifies a greedy program via rubric-free closed-loop MuJoCo dry-runs, escalates failures to one batched $N{=}8$ parallel Physics-Grounded Outcome Verification (PGOV) pass, and runs one local physics repair round ($R{=}1$) when needed.
+We evaluate \vlc{} on CommonRoad~\cite{althoff2017commonroad}, BARN~\cite{perille2020barn}, Meta-World MT10~\cite{yu2019metaworld}, LIBERO-Plus~\cite{fei2026liberoplus}, a held-out multi-embodiment suite, single-H200 latency profiling, and zero-shot transfer to unseen robots (Figure~\ref{fig:hero}).
+Specifically, this paper contributes:
+\begin{itemize}
+    \item A fine-tuned, grammar-constrained CostScript synthesizer trained on 3,905 verified programs across six robot families and paired with a safety-floored universal MuJoCo MPC solver.
+    \item An early-exit parallel PGOV and local physics repair cascade at \$0 API cost running 2.4$\times$--6.3$\times$ faster on one H200 GPU than sequential VLM-MPC refinement on held-out and BARN tasks.
+    \item Highest pass rate among 23 deployable methods on CommonRoad (41.5\%, 5--6 vs.\ 25 collisions), 93.8\%--95.0\% with zero collisions on BARN (1.13$\times$--2.80$\times$ faster than APPLD/APPLR/DWA), and zero-shot Meta-World MT10 parity with frontier OaP (66.0\% any-step, 60.0\% final-step).
+    \item A held-out-robot model (zero Spot, UR5e, or omnidirectional-base training episodes) that transfers zero-shot within seen morphology families, matching or beating retrieval and 4-shot LLM baselines on pass rate while running faster on Spot locomotion and UR5e manipulation.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+
+Multi-robot datasets train generalist VLA policies emitting low-level motor commands from images and text.
+Octo~\cite{ghosh2024octo}, OpenVLA~\cite{kim2024openvla}, and CrossFormer~\cite{doshi2024crossformer} unify heterogeneous action spaces in transformer policies, while flow-matching VLAs including $\pi_0$~\cite{black2024pi0}, $\pi_{0.5}$~\cite{pi2025pi05}, and SmolVLA~\cite{shukor2025smolvla} improve dexterous control and open-world generalization.
+Transformer Transformer~\cite{ha2026robotokens} tokenizes links, joints, and actuators for unified cross-embodiment control and motion-conditioned robot co-design, and TD-MPC2~\cite{hansen2024tdmpc2} learns one latent world model across 80 continuous-control tasks.
+Stress tests such as LIBERO-Plus~\cite{fei2026liberoplus} expose steep drops under perturbed viewpoints or layouts, and direct action outputs bind policies to training action spaces.
+Our VLC interface separates semantic synthesis from motor actuation by targeting a robot-agnostic MPC program executed on each robot's physics model.
+
+Coupling language models with receding-horizon control avoids relearning physics from scratch.
+Language to Rewards~\cite{yu2023languagetorewards} prompts an LLM to write MuJoCo MPC cost code~\cite{howell2022predictivesampling}, LanguageMPC~\cite{sha2023languagempc} maps driving decisions to Highway-Env MPC weights~\cite{leurent2018highwayenv}, and Hey Robot!~\cite{martinezbaselga2024heyrobot} personalizes mobile-robot MPC costs from text.
+VoxPoser~\cite{huang2023voxposer} and ReKep~\cite{huang2024rekep} compose 3D value maps or keypoint constraints for zero-shot manipulation, while VLMPC~\cite{zhao2024vlmpc} pairs VLM action sampling with a video predictor inside hierarchical MPC.
+In planner adaptation, APPLD~\cite{xiao2020appld} and APPLR~\cite{xu2021applr} tune DWA~\cite{fox1997dwa} parameters on BARN~\cite{perille2020barn}, LE-Nav~\cite{wang2025lenav} pairs an MLLM with a CVAE for planner hyperparameters, and APPLV~\cite{lu2026applv} adapts planner parameters from a VLA backbone for one robot under a fixed goal.
+Closest to our representation, Objectives as Policies (OaP)~\cite{lu2026oap} prompts a frontier VLM to draft staged MPC programs and refine them serially from execution feedback.
+Unlike APPLV and LE-Nav, \vlc{} synthesizes full multi-stage CostScript programs across six robot families.
+Unlike OaP, LanguageMPC, and Language to Rewards, \vlc{} fine-tunes a local 27B model with grammar-constrained decoding and verifies candidates via early-exit parallel dry-runs without external API calls.
+
+\section{Method: Adaptive Vision-Language-Controller}
+\label{sec:method}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{fig2_architecture.pdf}
+    \caption{Overview of Adaptive VLC combining grammar-constrained CostScript synthesis, early-exit parallel physics verification, and safety-floored universal MPC.}
+    \label{fig:architecture}
+\end{figure*}
+
+\subsection{Problem Formulation}
+\label{sec:formulation}
+Given a command $s$, a robot specification $R$ (family, canonical frame names, kinematic limits, safety floors, and MuJoCo model $f_R$), and a perceived scene $P$, a VLC maps $(s, R, P)$ to a multi-stage MPC program $\pi \in \Pi(R, P)$ once per episode before motion starts, with no language-level replanning during execution.
+Although the VLC interface and Qwen3.8-27B backbone support multimodal visual tokens, all benchmarks in this paper pass $P$ as a text-serialized 3D scene graph of labeled entities, bounding geometries, goal regions, and paths produced by upstream perception.
+Closed-loop execution runs a universal MPC controller $\mathcal{C}(\pi; f_R, P)$ under episode-level stochasticity $\xi$ (perception noise and sampling-planner RNG on ground-travel and driving tasks, or object/goal layout on manipulation tasks), producing trajectory $\tau = \text{Rollout}(\mathcal{C}(\pi; f_R, P), \xi)$.
+A hidden evaluator rubric $J_s(\tau)$ scores $\tau$ and is never visible during synthesis, dry-run verification, or repair.
+
+\subsection{CostScript Vocabulary and Grammar-Constrained Decoding}
+\label{sec:costscript}
+CostScript encodes a task as an ordered stage list $\pi = [(\mathcal{T}_1, u_1), \dots, (\mathcal{T}_L, u_L)]$, where stage $l$ pairs active cost or constraint terms $\mathcal{T}_l$ with one transition predicate $u_l$.
+Table~\ref{tab:vocab} lists the 12 cost and constraint terms and 6 transition predicates defined across eight robot-family schemas (we train and evaluate on six: arm, quadruped, rover, humanoid, mobile base, and kart).
+Each term declares typed argument slots from $R$'s frame list, $P$'s perceived entity IDs, paths, or symbol enums, plus bounded scalars (weights in $[0, 100]$, offsets in $[-2, 2]$\,m, margins in $[0, 1]$\,m, and normalized limits in $[0, 1]$).
+
+\begin{table}[t]
+\centering
+\caption{CostScript typed stage terms and transition predicates.}
+\label{tab:vocab}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Category} & \textbf{Term / Predicate} & \textbf{Typed Arguments \& Scope} \\
+\midrule
+\multirow{4}{*}{Tracking} & \term{pose-to} & (frame, pointer); pos/rot wts, offsets \\
+ & \term{relative-pose} & (pointer, pointer); pos/rot wts \\
+ & \term{approach-axis} & (frame, pointer, axis); standoff, wt \\
+ & \term{follow-path} & (frame, path); prog., contour, lag, $v_{\text{ref}}$ \\
+\midrule
+\multirow{2}{*}{Motion} & \term{velocity-to} & (frame); $v_x, v_y, v_z, \omega_z$ (non-arm) \\
+ & \term{smooth} & (); control-change weight \\
+\midrule
+\multirow{2}{*}{Manipulation} & \term{contact} & (frame, pointer); normal force $F$ \\
+ & \term{gripper} & (open $|$ close $|$ hold); force (arms) \\
+\midrule
+\multirow{2}{*}{Legged} & \term{gait} & (stand $|$ walk $|$ trot $|$ pace $|$ bound); freq. \\
+ & \term{balance} & (); support polygon margin (legged) \\
+\midrule
+\multirow{2}{*}{Safety} & \term{clearance} & (body, cloud); margin $m$, barrier weight \\
+ & \term{limit} & (speed $|$ accel $|$ jerk $|$ effort $|$ force $|$ tilt) \\
+\midrule
+\multirow{2}{*}{Transitions} & \term{at-pose}, \term{dist-below}, & \multirow{2}{*}{Stage termination predicates $u_l$} \\
+ & \term{path-progress}, \term{contact}, & \\
+ & \term{gripper-closed}, \term{timeout} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At inference time, $(R, P)$ compiles to a flat JSON Schema restricting term names, frame and entity enumerations, and numeric bounds.
+Inside vLLM~\cite{kwon2023vllm}, XGrammar~\cite{dong2024xgrammar} masks invalid tokens at every decoding step to guarantee 100\% parseable, reference-valid CostScript programs.
+We fine-tune Qwen3.8-27B with LoRA~\cite{hu2022lora} ($r{=}32$, $\alpha{=}64$, dropout $0.05$, all linear layers) on 3,905 oracle-verified programs across six robot families (1,945 arm, 875 quadruped, 516 rover, 393 humanoid, 105 mobile base, 71 kart) using completion-only cross-entropy loss within 12,288 tokens (an earlier six-family checkpoint trained without external benchmark data is used on the 924-task held-out suite).
+For zero-shot transfer, we train a separate held-out-robot model (SFT-HR) on 3,216 programs with zero training episodes on Boston Dynamics Spot, UR5e, or the omnidirectional base.
+
+\subsection{Universal Sampling MPC with Safety Floors}
+\label{sec:mpc}
+Each active stage compiles $\mathcal{T}_l$ into a batched JAX cost over $H$ horizon steps parameterized by $K_{\text{knot}} \in \{3, 4\}$ spline knots.
+At every control step, the universal solver shifts the nominal spline, draws $B$ perturbed splines alongside the nominal and zero-motion splines, rolls them out in parallel inside $f_R$ on MJX (or the identical sampling solver on CPU MuJoCo for contact geometries unsupported by MJX, Table~\ref{tab:latency}), and updates controls via predictive sampling~\cite{howell2022predictivesampling}, MPPI~\cite{williams2017mppi}, or CEM.
+Wheeled platforms check footprint circles against static walls and dynamic obstacle slots, while arms include distal link spheres to keep forearms and wrists clear.
+For legged robots with pretrained MuJoCo Playground joystick policies~\cite{zakka2025mujocoplayground} (Spot, Go2, G1, H1), a 10\,Hz hierarchical planner optimizes velocity commands $(v_x, v_y, \omega_z)$ over a calibrated base surrogate using identical CostScript costs while the 50\,Hz locomotion policy balances.
+
+A fixed per-family adapter enforces safety bounds independently of the VLM: every \term{limit} fraction is clipped to at most the family ceiling, every \term{clearance} margin is raised to at least $m_{\text{floor}}$, and omitted limits default to the family floor.
+An execution-time bisection speed filter caps commands before actuation, paired with a $10^4$ hard-limit violation penalty inside optimization.
+
+\subsection{Adaptive Early-Exit Parallel PGOV and Local Repair}
+\label{sec:pgov}
+Greedy decoding runs in one pass but can stall or graze barriers, whereas always running $N{=}8$ verification wastes compute on easy tasks and serial VLM-MPC loops multiply latency across sequential calls.
+\vlc{} combines both regimes in a three-tier cascade (Algorithm~\ref{alg:vlc} and Figure~\ref{fig:architecture}) at \$0 external API cost.
+All dry-runs execute closed-loop MuJoCo rollouts on $M{=}2$ planning seeds $\mathcal{S}_{\text{plan}}$ disjoint from evaluation seeds $\mathcal{S}_{\text{eval}}$ ($\mathcal{S}_{\text{plan}}{=}\{100, 101\}$ on external benchmarks and $\{s_0\}$ or $\{s_0, s_1\}$ on the held-out multi-embodiment suite), with zero rubric access.
+On ground-travel and driving benchmarks, dry-runs simulate the perceived test scene with the evaluation plant physics and differ from evaluation only in perception-noise and planner RNG seeds (manipulation dry-runs use separate layout seeds).
+Single-pass classical planners do not receive this preview, so we control for it on BARN with an equal-budget $M{=}2$ dry-run DWA selector (Section~\ref{sec:headline}).
+
+\begin{algorithm}[t]
+\caption{Adaptive Early-Exit Parallel PGOV + Local Repair}
+\label{alg:vlc}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Command $s$, robot $R$, scene $P$, local VLM $G_\theta$, planning seeds $\mathcal{S}_{\text{plan}}$ ($M{=}2$), pool $N{=}8$, repair samples $K$
+\State Compile grammar $\mathcal{G} \leftarrow \text{Schema}(R, P)$
+\State $\pi_0 \leftarrow G_\theta(s, R, P;\; \mathcal{G}, T{=}0)$; $\phi_0 \leftarrow \text{DryRun}(\pi_0, f_R, P, \mathcal{S}_{\text{plan}})$
+\If{$\text{CleanPass}(\phi_0, s, R, P)$} \Return $\pi_0$ \Comment{Tier 1: Early exit}
+\EndIf
+\State $\{\pi_1, \dots, \pi_N\} \leftarrow G_\theta(s, R, P;\; \mathcal{G}, T{>}0)$ \Comment{Tier 2: Batch $N$}
+\State $\mathcal{U} \leftarrow \text{Deduplicate}(\{\pi_0, \dots, \pi_N\})$; $\Phi \leftarrow \{\text{DryRun}(\pi_i, f_R, P, \mathcal{S}_{\text{plan}})\}_{\pi_i \in \mathcal{U}}$
+\State $\pi^\star \leftarrow \text{LocalPGOV}(G_\theta, s, R, P, \Phi)$
+\If{$\text{CleanPass}(\phi^\star, s, R, P)$} \Return $\pi^\star$
+\EndIf
+\State $\{\pi_{\text{rep}}^{(j)}\}_{j=1}^{K} \leftarrow G_\theta(s, R, P, \pi^\star, \text{Diag}(\phi^\star);\; \mathcal{G})$ \Comment{Tier 3: $R{=}1$}
+\State $\Phi_{\text{rep}} \leftarrow \{\text{DryRun}(\pi_{\text{rep}}^{(j)}, f_R, P, \mathcal{S}_{\text{plan}})\}_{j=1}^{K}$
+\State \Return $\text{Best}(\{\pi^\star\} \cup \{\pi_{\text{rep}}^{(j)}\};\; \{\phi^\star\} \cup \Phi_{\text{rep}})$
+\end{algorithmic}
+\end{algorithm}
+
+Tier 1 decodes one greedy program $\pi_0$ under XGrammar and dry-runs it across $\mathcal{S}_{\text{plan}}$.
+A deterministic summarizer extracts public physical statistics: fall indicator, non-support contact bodies, worst-case clearance, signed goal margin, contiguous route progress, p95 lateral deviation, object displacement, end-effector proximity, time, p95 speed, and energy (fixed PGOV heuristic thresholds are in the supplement).
+If every planning seed passes with zero contacts, zero falls, positive clearance, and completion, \vlc{} exits early with $\pi_0$.
+Otherwise, Tier 2 batches $N{=}8$ candidates with KV-cache prefix sharing in vLLM, dry-runs unique programs in parallel, and ranks them by worst-case safety, completion, and command style cues via the local model or its zero-LLM heuristic.
+If $\pi^\star$ still stalls or collides on any planning seed, Tier 3 formats its failure diagnostics into a compact repair prompt, samples $K$ grammar-constrained repairs, verifies them on $\mathcal{S}_{\text{plan}}$, and deploys the best candidate only when it improves safety or completion.
+We use $K{=}1$ on BARN and unseen robots, $K{=}4$ on Meta-World, and $K{=}6$ on CommonRoad, and report $K{=}1$ rates for all three.
+
+\section{Experiments and Headline Results}
+\label{sec:experiments}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.82\textwidth]{fig3_benchmarks_headline.pdf}
+    \caption{Pass rates with 95\% Wilson confidence intervals on BARN (80 episodes), CommonRoad (53 tasks), and Meta-World MT10 final-step hold (50 episodes).}
+    \label{fig:headline}
+\end{figure*}
+
+\subsection{Benchmarks and Evaluation Protocol}
+\label{sec:protocols}
+We evaluate our fine-tuned VLC across three external benchmarks ported to closed-loop MuJoCo plants so all baselines share identical dynamics and pass criteria: CommonRoad dynamic traffic~\cite{althoff2017commonroad} (MuJoCo kart), BARN corridors~\cite{perille2020barn} (MuJoCo rover with shared dataset reference path), and Meta-World MT10~\cite{yu2019metaworld} (4-DOF Sawyer OSC backend).
+We also evaluate on LIBERO-Plus~\cite{fei2026liberoplus}, a synthetically generated multi-embodiment suite (924 held-out tasks and a stratified 150-task ablation subset filtered to oracle-solvable CostScript tasks, 99.7\% oracle ceiling), and three unseen robots using SFT-HR.
+Every run enforces zero rubric or split leakage, disjoint planning and evaluation seeds ($\mathcal{S}_{\text{plan}} \cap \mathcal{S}_{\text{eval}}{=}\emptyset$), identical controller settings across competing planners, paired timing and clearance ratios on shared passes, 95\% Wilson intervals~\cite{wilson1927}, and standardized single-H200 latency timing.
+
+\subsection{Headline External Benchmark Results}
+\label{sec:headline}
+
+\begin{table*}[t]
+\centering
+\caption{Full-suite pass rates, collision counts, and paired execution speed across primary external benchmarks.}
+\label{tab:headline}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\textbf{Method} & \textbf{CR Pass} & \textbf{CR Coll} & \textbf{BARN Pass} & \textbf{BARN Score} & \textbf{BARN Spd} & \textbf{MT10 Any} & \textbf{MT10 Final} & \textbf{API Cost} \\
+\midrule
+\textbf{\vlc{} ($R{=}1$, $M{=}2$ PGOV)} & \textbf{41.5\% (22/53)} & \textbf{6} & \textbf{93.8\% (75/80)} & 0.232 & \textbf{1.00$\times$} & \textbf{66.0\% (33/50)} & \textbf{60.0\% (30/50)} & \textbf{\$0.00} \\
+\vlc{} ($R{=}2$, $M{=}2$ PGOV) & \textbf{41.5\% (22/53)} & \textbf{5} & \textbf{95.0\% (76/80)} & 0.235 & \text{--} & 66.0\% (33/50) & 58.0\% (29/50) & \$0.00 \\
+OaP (Qwen3.8-27B local) & 35.8\% (19/53) & 12 & 97.2\% (35/36)$^\ddagger$ & 0.242 & 1.08$\times$ & 58.0\% (29/50) & 44.0\% (22/50) & \$0.00 \\
+OaP (gpt-6.1-sol API) & 32.1\% (17/53) & 13 & 86.1\% (31/36)$^\ddagger$ & 0.193 & 1.87$\times$ & 66.0\% (33/50) & 58.0\% (29/50) & \$9.61$^\dagger$ \\
+LanguageMPC / L2R (gpt-6.1-sol) & 17.0\% (9/53) & 11 & \text{--} & \text{--} & \text{--} & 20.0\% (10/50) & 20.0\% (10/50) & \$0.55$^\dagger$ \\
+IDM+MOBIL / Werling Lattice & 30.2 / 28.3\% & 17 / 21 & \text{--} & \text{--} & \text{--} & \text{--} & \text{--} & \$0.00 \\
+TUM ReactivePlanner / A* & 15.1 / 0.0\% & 25 / 18 & \text{--} & \text{--} & \text{--} & \text{--} & \text{--} & \$0.00 \\
+APPLD (official classifier) / DWA-BestOfN-DR & \text{--} & \text{--} & 100.0 / 100.0\% & 0.250 / 0.172 & 1.35 / 2.80$\times$ & \text{--} & \text{--} & \$0.00 \\
+APPLR-SAC / APPLR-TD3 (47/50 seen) & \text{--} & \text{--} & 97.5 / 97.5\% & 0.244 / 0.244 & 1.24 / 1.30$\times$ & \text{--} & \text{--} & \$0.00 \\
+APPLD-5ctx / DWA-Tuned & \text{--} & \text{--} & 93.8 / 83.8\% & 0.227 / 0.209 & 1.84 / 1.13$\times$ & \text{--} & \text{--} & \$0.00 \\
+Log-MPPI / Nav2-MPPI-Fast / Default & \text{--} & \text{--} & 81.2 / 78.8 / 71.2\% & 0.159 / 0.167 / 0.104 & 2.35 / 2.17 / 3.20$\times$ & \text{--} & \text{--} & \$0.00 \\
+4-Shot Qwen3.8-27B & 15.1\% (8/53) & 18 & 36.2\% (29/80) & 0.091 & 1.36$\times$ & 80.0\% (40/50) & 76.0\% (38/50) & \$0.00 \\
+SmolVLA (MT50-trained VLA) & \text{--} & \text{--} & \text{--} & \text{--} & \text{--} & 74.0\% (37/50) & 48.0\% (24/50) & \$0.00 \\
+TD-MPC2 MT80-48M / Single-Task 5M & \text{--} & \text{--} & \text{--} & \text{--} & \text{--} & 100 / 100\% & 92.0 / 94.0\% & \$0.00 \\
+Default MPC & 22.6\% (12/53) & 12 & 65.0\% (52/80) & 0.163 & \text{--} & 20.0\% (10/50) & 20.0\% (10/50) & \$0.00 \\
+Hand-Authored Route MPC (no-LLM UB)$^\ast$ & \text{--} & \text{--} & 98.8\% (79/80) & 0.247 & 0.82$\times$ & \text{--} & \text{--} & \$0.00 \\
+Fine-Tuned VLC Greedy ($N{=}1$) & 5.7\% (3/53) & 18 & 21.2\% (17/80) & 0.053 & \text{--} & 50.0\% (25/50) & 46.0\% (23/50) & \$0.00 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\parbox{\textwidth}{\scriptsize CR: 53 tasks across 32 unseen scenarios (MuJoCo kart; shared controller settings: 0.01\,s substep, causal EMA obstacle tracking, braking, 1.5\,s horizon; $K{=}6$ repairs for VLC $R{=}1/2$, $K{=}1$ gives 32.1\%). BARN: 80 episodes across 50 unseen worlds (MuJoCo rover, shared reference path, 0.04\,m floor, 0 collisions for VLC $R{=}1/2$, $K{=}1$; BARN Spd = baseline/VLC $R{=}1$ time on shared passes, $>1\times$ means VLC is faster). MT10: 50 unseen episodes (500-step any/final; CostScript methods share 4-DOF Sawyer OSC and settle 15 steps, $K{=}4$ for VLC $R{=}1$, $K{=}1$ gives 60/46\%; SmolVLA/TD-MPC2 step to 500). $^\ddagger$Paired 36-episode BARN subset where VLC $R{=}1/2$ passes 34/36 (94.4\%, BARN 0.231). $^\dagger$Exact OpenAI spend: OaP \$9.61 (CR \$5.54 + BARN \$2.29 + MT10 \$1.78); LanguageMPC/L2R \$0.55 (CR \$0.21 + MT10 \$0.34). $^\ast$Hand-authored no-LLM BARN upper bound.}
+\end{table*}
+
+\emph{CommonRoad Dynamic Traffic.}
+Across 53 tasks over 32 unseen scenarios (zero map overlap with training), \vlc{} ($R{=}1$, $K{=}6$) has the highest pass rate among 23 deployable methods at 41.5\% (CI [29.3, 54.9]\%, 6 collisions, 0.654\,m median clearance), while $R{=}2$ keeps 41.5\% with 5 collisions (Table~\ref{tab:headline} and Figure~\ref{fig:headline}b).
+Its 95\% CI overlaps local OaP (35.8\%, 12 collisions) and IDM+MOBIL~\cite{treiber2000idm,kesting2007mobil} (30.2\%, 17 collisions), while collisions drop 2.0$\times$--5.0$\times$ below OaP, Werling Fren\'et lattice~\cite{werling2010frenet,pek2020commonroad} (21 collisions), and TUM ReactivePlanner (25 collisions; open-loop A* drifts to 0/53 on the closed-loop kart).
+On shared passes, \vlc{} is 1.10$\times$ faster with 1.48\,m wider clearance than local OaP (9 shared), 1.09$\times$ faster than Default MPC (8 shared), and 1.41\,m wider in clearance than Werling lattice (9 shared), while trading 3--6\,s of braking against aggressive reactive planners for 2.8$\times$--4.2$\times$ fewer collisions.
+At $K{=}1$, CommonRoad pass rate is 32.1\% (17/53).
+
+\emph{BARN Cluttered Ground Travel.}
+Across 80 episodes over 50 unseen BARN worlds (50 default, 15 fast, 15 careful; zero overlap with the 140 training worlds; 0.04\,m floor selected on 10 disjoint validation worlds where $\{0.12, 0.08, 0.04\}$\,m tied at 10/10 and we tie-broke to the smallest margin), \vlc{} ($K{=}1$) passes 93.8\% (CI [86.2, 97.3]\%) at $R{=}1$ and 95.0\% (CI [87.8, 98.0]\%) at $R{=}2$ with zero collisions (Table~\ref{tab:headline} and Figure~\ref{fig:headline}a).
+It surpasses DWA-Tuned~\cite{fox1997dwa}, Log-MPPI~\cite{mohamed2022logmppi}, Nav2-MPPI~\cite{macenski2020nav2,williams2017mppi}, and heuristic 5-context APPLD on both pass rate and paired speed (1.13$\times$--3.20$\times$ faster).
+On BARN Score, \vlc{} ($R{=}1$: 0.232) ranks fifth behind APPLD with its official classifier~\cite{xiao2020appld} (0.250), the hand-authored route MPC upper bound (0.247, 1.23$\times$ faster than VLC, 0.82$\times$ VLC's travel time), pretrained APPLR-SAC/TD3~\cite{xu2021applr} (0.244, trained on 47/50 evaluation worlds vs.\ 0/50 for VLC), and local OaP on the 36-episode subset (0.242).
+On shared passes against every learned and classical planner, \vlc{} runs faster with wider clearance: 1.35$\times$ faster and 68\% wider clearance than APPLD (0.128\,m vs.\ 0.076\,m, 75 shared), 1.24$\times$--1.30$\times$ faster with 63\%--87\% wider clearance than APPLR-SAC/TD3, and 2.80$\times$ faster than the equal-budget $M{=}2$ dry-run DWA fairness control (DWA-BestOfN-DR, 74 of 75 faster).
+On the paired 36-episode OaP subset, \vlc{} passes 34/36 (94.4\%), beating API OaP (31/36, 1.87$\times$ faster) and trailing local OaP (35/36) by one episode at 1.08$\times$ faster execution.
+
+\emph{Meta-World MT10 and Secondary Suites.}
+On Meta-World MT10 (50 episodes, layout-disjoint planning seeds $\{100, 101\}$, zero training rows), zero-shot \vlc{} ($R{=}1$, $K{=}4$) passes 66.0\% any-step (CI [52.2, 77.6]\%) and 60.0\% final-step (60.0\% / 46.0\% at $K{=}1$; Table~\ref{tab:headline} and Figure~\ref{fig:headline}c).
+It matches API OaP on any-step with +2.0\,pp final-step gain and 1.17$\times$ paired speed (26 shared), beats local OaP by +8.0 / +16.0\,pp (1.29$\times$ faster), and leads MT50-trained SmolVLA~\cite{shukor2025smolvla} by +12.0\,pp on final-step stability while trailing on any-step touch (66.0\% vs.\ 74.0\%).
+In-domain TD-MPC2~\cite{hansen2024tdmpc2} (88--100\% any, 70--94\% final) and 4-shot Qwen3.8 with 4-DOF Cartesian examples (80.0\% / 76.0\%) exceed zero-shot \vlc{}, which we attribute to fine-tuning on 7-DOF joint-space arms while Sawyer uses a 4-DOF locked-wrist interface.
+On LIBERO-Plus~\cite{fei2026liberoplus} ($n{=}10$ per cell), fine-tuned $\pi_{0.5}$ beats VLC on standard (10/10 vs.\ 5/10), camera (5/10 vs.\ 3/10), and initial-pose (7/10 vs.\ 6/10) splits due to open-loop gripper slip.
+On our 924-task held-out suite (evaluated with the earlier 6-family checkpoint trained without external benchmark data), greedy VLC passes 773/924 (83.7\%, CI [81.1, 85.9]\%) versus 70.5\% nearest-neighbor retrieval (McNemar $p{=}1.1\times 10^{-17}$), 67.0\% 4-shot Qwen3.8, 52.6\% Default MPC, 26.9\% Nav2 ($n{=}342$), and 3.5\% out-of-distribution $\pi_{0.5}$.
+
+\subsection{Standardized Single-H200 Latency Analysis}
+\label{sec:latency}
+
+\begin{table}[t]
+\centering
+\caption{Single-H200 planning latency and closed-loop control rates (p50/p90 in supplement).}
+\label{tab:latency}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Planning Stage / Method (1$\times$ H200)} & \textbf{Mean (s)} & \textbf{Ratio / Notes} & \textbf{API} \\
+\midrule
+VLC Greedy ($N{=}1$, XGrammar, $n{=}10$) & 5.18 & 1.00$\times$ (100\% valid) & \$0 \\
+VLC Batched $N{=}4$ / $N{=}8$ / $N{=}16$ & 7.36 / 8.67 / 12.39 & 2.8 / 4.8 / 6.7$\times$ vs.\ seq. & \$0 \\
+Local PGOV Select / $R{=}1$ Repair & 0.81 / 6.22 & Rubric-free / on-fail & \$0 \\
+\midrule
+\textbf{\vlc{} (Held-out, 62\% exit, $N{=}8$/16)} & \textbf{13.27 / 16.91} & \textbf{6.3 / 5.0$\times$ vs.\ OaP $B{=}8$} & \textbf{\$0} \\
+\textbf{\vlc{} (BARN, 10\% exit, 40\% $R{=}1$)} & \textbf{35.18} & \textbf{2.4$\times$ local / 5.4$\times$ API} & \textbf{\$0} \\
+\textbf{\vlc{} (CR, CPU, $K{=}6$ / $K{=}1$)} & \textbf{127.7 / 86.0} & \textbf{1.58$\times$ API / 0.74$\times$ local} & \textbf{\$0} \\
+Always-On $N{=}8$ / Direct $N{=}8$+$R{=}1$ & 24.55 / 34.64 & $M{=}2$ MJX (no $N{=}1$) & \$0 \\
+Seq.\ OaP Local ($B{=}3$/$B{=}8$ / CR CPU) & 35.8 / 83.9 / 95.0 & Serial draft-refine & \$0 \\
+Seq.\ OaP API ($B{=}3$/$B{=}8$ / CR CPU)$^\dagger$ & 84.3 / 190.4 / 201.6 & OpenAI + H200 dry-run & \$0.06+ \\
+\midrule
+\textbf{Closed-Loop Controller (1$\times$ H200)} & \textbf{Mean (ms)} & \textbf{Rate (Hz)} & \textbf{Exec} \\
+\midrule
+\textbf{Full Sampling MPC (BARN, str.\ 1/2)} & \textbf{14.96 / 9.70} & \textbf{66.8 / 103.1} (20 req.) & MJX \\
+\textbf{Full Sampling MPC (CR, str.\ 1/2)} & \textbf{9.85 / 6.32} & \textbf{101.5 / 158.2} (25 req.) & CPU \\
+$\pi_{0.5}$ VLA (2.71B, 50-step chunk) & 32.88 & 30.4 (eager 14.8) & BF16 \\
+TD-MPC2 (5.4M / 15.4M) & 12.9 / 12.6 & 77.6 / 79.4 & CUDA \\
+APPLD / Nav2-MPPI-Fast / Werling & 0.70 / 10.3 / 1.41 & 1429 / 97 / 709 & CPU \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\parbox{\columnwidth}{\scriptsize $^\dagger$External OpenAI API wall time (111 logged BARN calls) plus H200 dry-run. Raw rollout kernel lower bounds (Panda/Go2/H1): 17.3/36.3/31.4\,ms (57.8/27.6/31.8\,Hz).}
+\end{table}
+
+KV-cache prefix sharing generates $N{=}8$ programs in 8.67\,s (4.78$\times$ faster than eight serial calls, Table~\ref{tab:latency}), while batched MJX dry-runs take 3.86\,s for 2 rollouts and 21.92\,s for 16.
+Early exit cuts end-to-end latency on the held-out suite (62\% early exit: 13.27\,s at $N{=}8$ heuristic, 16.91\,s at $N{=}16$ local Qwen, 5.0$\times$--6.3$\times$ faster than local OaP $B{=}8$), whereas at BARN's 10\% early exit \vlc{} (35.18\,s, 2.4$\times$ faster than local OaP) matches direct always-on $N{=}8{+}R{=}1$ (34.64\,s), and CPU-bound CommonRoad ($K{=}6$, 88.7\% repair) takes 127.7\,s (1.58$\times$ faster than API OaP at 201.6\,s, 1.34$\times$ slower than local OaP at 95.0\,s).
+Closed-loop full Sampling MPC exceeds control-rate requirements on both BARN MJX (66.8--103.1\,Hz vs.\ 20\,Hz) and CommonRoad CPU (101.5--158.2\,Hz vs.\ 25\,Hz).
+
+\section{Ablations and Pareto Analysis}
+\label{sec:ablations}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.83\textwidth]{fig4_ablations_pareto.pdf}
+    \caption{Component ablations across the 150-task held-out suite ($s_0$ dry-run to $\{s_1, s_2\}$ eval), BARN, and CommonRoad, plus the single-H200 latency-accuracy frontier for local \$0 methods.}
+    \label{fig:ablations}
+\end{figure*}
+
+We dissect each component on the stratified 150-task held-out suite (924-task family-reweighted and unweighted pass rates on disjoint seeds $\{s_1, s_2\}$ after $s_0$ dry-runs) and cross-check every axis on CommonRoad and BARN (Figure~\ref{fig:ablations}).
+On this oracle-filtered CostScript suite, fine-tuning lifts greedy pass rate from 6.5\% (out-of-distribution $\pi_{0.5}$), 58.3\% (4-shot gpt-6.1-sol), 65.4\% (4-shot Qwen3.8), and 73.1\% (nearest-neighbor retrieval) to 82.6\% weighted (80.7\% unweighted, CI [76.4, 88.5]\%) in 5.18\,s.
+
+Adding rubric-free dry-run verification improves accuracy where text-only selectors fail because raw cost magnitudes are uncalibrated across candidate structures.
+Across $N{=}16$ held-out samples, oracle pass@16 is 98.0\%, yet own-terms self-scoring drops to 80.2\% and $N{=}8$ majority voting stays at 83.6\%.
+PGOV raises pass rate to 84.9\% (zero-LLM heuristic, $N{=}8$), 87.1\% (GPT-4.1 verifier, $N{=}16$), and 90.9\% (local Qwen3.8, $N{=}16$; 90.0\% unweighted).
+Local Qwen3.8 uses a greedy fallback on 6 arm tasks lacking archived traces (strict no-fallback bound: 86.7\% / 87.3\%); excluding 6 training seed-siblings ($n{=}144$), Greedy is 82.0\%, GPT-4.1 is 86.6\%, and Qwen is 90.6\% (86.2\% no-fallback).
+On untouched seed $s_2$, expanding dry-run multiplicity lifts pass rate from 84.9\% (greedy) to 88.5\% ($M{=}1$ on $s_0$) and 90.6\% ($M{=}2$ on $\{s_0, s_1\}$).
+On the local \$0 H200 Pareto frontier (Figure~\ref{fig:ablations}b), 62\% early exit scores 84.9\% / 83.3\% (CI [78.9, 90.4]\%, $N{=}8$ heuristic) in 13.27\,s (faster than always-on zero-LLM $N{=}8$ at 16.21\,s) and 85.3\% / 84.7\% (+2.7\,pp over greedy, CI [+0.7, +5.6]\,pp, local Qwen $N{=}16$) in 16.91\,s.
+
+External ablations show the same pattern.
+On CommonRoad (53 tasks), pass rate rises from 5.7\% greedy (18 collisions) and 9.4\% majority vote to 30.2\% $N{=}8$ PGOV (7 collisions) and 41.5\% $R{=}1/2$ (6 / 5 collisions; rubric-selected oracle bounds 35.8\%--58.5\%), while $M{=}2$ beats $M{=}1$ (41.5\% vs.\ 37.7\%) and $N{=}8$ PGOV beats Default MPC across all four controller settings (24.5\%--34.0\% vs.\ 3.8\%--22.6\%).
+On BARN (80 episodes), pass rate scales from 15.0\% majority vote and 21.2\% greedy to 53.8\% ($N{=}4$), 62.5\% ($N{=}8$, 1 coll), 93.8\% ($R{=}1$, 0 coll), and 95.0\% ($R{=}2$, 0 coll), with $M{=}2$ beating $M{=}1$ (90.0\%, 1 coll) and $M{=}3$ (91.2\%, 0 coll).
+Relaxing the BARN floor from 0.20\,m to 0.04\,m lifts every MPC method symmetrically (Default 2$\to$52/80, greedy 12$\to$17/80, $M{=}1$ PGOV 36$\to$48/80, $M{=}3$ PGOV 36$\to$50/80, \vlc{} 75--76/80).
+
+\section{Zero-Shot Embodiment Generalization}
+\label{sec:unseen}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.79\textwidth]{fig5_unseen_robots.pdf}
+    \caption{Zero-shot pass rates of the held-out-robot model (SFT-HR) on Boston Dynamics Spot (paired $n{=}12$ OaP subset: VLC 9/12 vs.\ OaP 7/12), UR5e Robosuite, and omnidirectional BARN.}
+    \label{fig:unseen}
+\end{figure*}
+
+We test zero-shot transfer to three unseen robots within seen morphology families using SFT-HR (3,216 programs, zero Spot, UR5e, or omnidirectional-base training episodes, $K{=}1$ repair): Boston Dynamics Spot (12-DOF quadruped; family trained on Unitree Go2 and ANYmal C), Universal Robots UR5e (6-DOF arm with Robotiq 85), and a 3-DOF omnidirectional base (trained on differential drive).
+Across these robots, SFT-HR matches or beats retrieval and 4-shot LLM baselines on pass rate while running faster on locomotion and manipulation, though task-specific classical planners pass more episodes in narrow corridors and scripted manipulation (Figure~\ref{fig:unseen}).
+
+\emph{Boston Dynamics Spot.}
+On 32 unseen tasks across MuJoCo Playground~\cite{zakka2025mujocoplayground} (16 flat/gait) and LocoMuJoCo~\cite{alhafez2023locomujoco} (16 flat/rough velocity; Figure~\ref{fig:hero}d), SFT-HR passes 16/16 on Playground across Greedy, $R{=}0$, and $R{=}1$.
+Across all 32 tasks, Greedy passes 27/32 (84.4\%, CI [68.2, 93.1]\%, 5 falls) and \vlc{} ($R{=}0/1$, 81.2\% early exit) passes 26/32 (81.2\%, CI [64.7, 91.1]\%, 6 falls), beating Nav2-MPPI (53.1\%, 2.64$\times$ faster on 15 shared), 4-shot Qwen3.8 (59.4\%, 1.40$\times$ faster), and DWA-Tuned (65.6\%) while tying retrieval (81.2\%) at faster speed.
+On the paired 12-task OaP subset, \vlc{} passes 9/12 (75.0\%; Greedy 10/12) versus 7/12 (58.3\%, \$0.23) for API OaP at 1.75$\times$ speed, while open-field \term{pose-to} Default MPC passes 31/32 (96.9\%, 1.04$\times$ slower on 26 shared).
+On narrow BARN corridors (30 worlds), retrieval, 4-shot Qwen3.8, and API OaP all score 0\%, and \vlc{} drops from 5/30 greedy (16.7\%, 18 collisions) to 3/30 at $R{=}0$ (10.0\%, 13 collisions) and 2/30 at $R{=}1$ (6.7\%, 14 collisions) against DWA-Tuned (50.0\%) and Nav2-MPPI (83.3\%, 1.26$\times$ slower on shared passes).
+We attribute this to Spot's footprint barely clearing narrow gaps: PGOV selects conservative programs that time out (collisions fall from 18 to 14).
+
+\emph{Omnidirectional Base and UR5e Arm.}
+On 40 unseen BARN worlds with the omnidirectional base, SFT-HR has zero collisions throughout and scales from 0/40 (retrieval) and 4/40 (4-shot) to 14/40 (35.0\% greedy), 23/40 (57.5\%, $R{=}0$), and 24/40 (60.0\%, $R{=}1$, BARN Score 0.150), while API OaP passes 8/12 (66.7\%) and classical planners pass more episodes (DWA-Tuned 77.5\% with 9 collisions, Nav2-MPPI 97.5\%, route MPC 100.0\%).
+On Robosuite v1.4.0~\cite{zhu2020robosuite} with UR5e (30 episodes, proportional OSC stage controller), Default MPC, retrieval, and 4-shot Qwen3.8 all pass 0/30, whereas SFT-HR scales from 8/30 (26.7\% greedy) to 9/30 (30.0\%, $R{=}0$) and 11/30 (36.7\%, $R{=}1$, 1.08$\times$ faster than greedy on 8 shared), behind API OaP (7/12 = 58.3\%, \$0.55) and an 8-stage MoveIt-style~\cite{coleman2014moveit} geometric planner (28/30 = 93.3\%).
+Secondary held-out in-suite results (Spot $n{=}32$, UR5e $n{=}195$) appear in the supplement.
+
+\section{Limitations and Conclusion}
+\label{sec:conclusion}
+
+\subsection{Limitations}
+First, synthesis relies on structured 3D poses, bounding geometries, and paths from upstream perception, so occluded obstacles or dropped detections can induce dry-run optimism.
+Second, PGOV verifies programs in a MuJoCo reconstruction of the perceived scene, so sim-to-real dynamics gaps (friction, compliant contact, actuator latency) and reconstruction errors remain untested on hardware.
+Third, although greedy early exit keeps simple scenes around 5--17\,s, escalated episodes still pause before motion starts (35\,s mean on BARN, 128\,s on CPU-bound CommonRoad), whereas reactive policies and classical planners act in milliseconds.
+Fourth, checking $M{=}2$ planning seeds filters common failures, yet rare tail seeds outside $\mathcal{S}_{\text{plan}}$ can still fail.
+Fifth, zero-shot transfer applies within seen families when the controller interface matches training, whereas switching from 7-DOF joint-space arms to a 4-DOF locked-wrist interface or contact-rich grasps leaves room for in-domain RL or visual policies.
+
+\subsection{Conclusion}
+Adaptive Vision-Language-Controllers pair a fine-tuned local 27B vision-language model with grammar-constrained CostScript programs, rubric-free parallel MuJoCo dry-runs, and a safety-floored universal MPC solver.
+By escalating only scenes that fail a fast greedy dry-run, \vlc{} removes external API fees while improving closed-loop safety and completion over greedy decoding and prompted LLM baselines across dynamic traffic, cluttered corridors, manipulation, and zero-shot transfer to unseen robots within seen morphology families.
+Future work will add closed-loop online replanning under partial observability and validate the physics-verified CostScript pipeline on physical legged and wheeled robots so operators can command diverse fleets in everyday language with explicit controller-level safety bounds.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

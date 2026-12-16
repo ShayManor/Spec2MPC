@@ -1,0 +1,1655 @@
+{
+  "hardware": {
+    "gpu_name": "NVIDIA H200",
+    "gpu_mem_gb": 139.8,
+    "gpu_count": 1,
+    "nvidia_smi": "NVIDIA H200, 143771 MiB, 620.70.06",
+    "platform": "Modal 1x H200"
+  },
+  "modal_spend_ledger_summary": {
+    "hard_cap_usd": 25.0,
+    "total_usd": 4.4179,
+    "total_final_usd": 4.4179,
+    "total_wall_s": 2917.75,
+    "n_final_runs": 9,
+    "all_1x_h200": true,
+    "accounting_note": "Logged wall_s includes remote Modal invocation and container cold-start overhead, multiplied by a 1.15x conservative billing margin."
+  },
+  "vllm_h200": {
+    "hardware": {
+      "gpu_name": "NVIDIA H200",
+      "gpu_mem_gb": 139.8,
+      "gpu_count": 1,
+      "nvidia_smi": "NVIDIA H200, 143771 MiB, 620.70.06",
+      "platform": "Modal 1x H200"
+    },
+    "model": {
+      "model_id": "Qwen/Qwen3.8-27B-FP8",
+      "revision": "017b9c7af6b5689d5dd426a76e0bc077eb5ca20a",
+      "adapter": "/vol/executor/sft4/final",
+      "t_load_s": 326.4
+    },
+    "vlc_greedy_n1": {
+      "stats": {
+        "n": 10,
+        "mean_ms": 5183.62,
+        "std_ms": 1337.68,
+        "p50_ms": 5421.15,
+        "p90_ms": 6237.26,
+        "min_ms": 3525.52,
+        "max_ms": 8141.19
+      },
+      "by_bench": {
+        "barn": {
+          "n": 3,
+          "mean_ms": 3863.11,
+          "std_ms": 244.33,
+          "p50_ms": 3968.11,
+          "p90_ms": 4070.19,
+          "min_ms": 3525.52,
+          "max_ms": 4095.71
+        },
+        "commonroad": {
+          "n": 2,
+          "mean_ms": 5669.42,
+          "std_ms": 2.39,
+          "p50_ms": 5669.42,
+          "p90_ms": 5671.34,
+          "min_ms": 5667.03,
+          "max_ms": 5671.82
+        },
+        "c4": {
+          "n": 5,
+          "mean_ms": 5781.6,
+          "std_ms": 1429.95,
+          "p50_ms": 5839.81,
+          "p90_ms": 7295.0,
+          "min_ms": 3726.01,
+          "max_ms": 8141.19
+        }
+      },
+      "mean_prompt_tokens": 3493.6,
+      "mean_output_tokens": 324.5,
+      "mean_tok_per_s": 62.4,
+      "valid_frac": 1.0,
+      "per_task": [
+        {
+          "bench": "barn",
+          "task_id": "barn/world_2/10020",
+          "family": "rover2d",
+          "latency_ms": 3525.52,
+          "prompt_tokens": 5945,
+          "output_tokens": 224,
+          "tok_per_s": 63.5,
+          "valid": true
+        },
+        {
+          "bench": "barn",
+          "task_id": "barn/world_30/10300",
+          "family": "rover2d",
+          "latency_ms": 4095.71,
+          "prompt_tokens": 6306,
+          "output_tokens": 266,
+          "tok_per_s": 64.9,
+          "valid": true
+        },
+        {
+          "bench": "barn",
+          "task_id": "barn/world_62/10620",
+          "family": "rover2d",
+          "latency_ms": 3968.11,
+          "prompt_tokens": 6756,
+          "output_tokens": 224,
+          "tok_per_s": 56.5,
+          "valid": true
+        },
+        {
+          "bench": "commonroad",
+          "task_id": "commonroad/DEU_Dresden-49_11_I-1:330/1885936672",
+          "family": "kart",
+          "latency_ms": 5671.82,
+          "prompt_tokens": 2203,
+          "output_tokens": 359,
+          "tok_per_s": 63.3,
+          "valid": true
+        },
+        {
+          "bench": "commonroad",
+          "task_id": "commonroad/DEU_Test-1_1_T-1:8/1464915003",
+          "family": "kart",
+          "latency_ms": 5667.03,
+          "prompt_tokens": 1863,
+          "output_tokens": 358,
+          "tok_per_s": 63.2,
+          "valid": true
+        },
+        {
+          "bench": "c4",
+          "task_id": "open_drawer-careful-vx300s-208c29-s1085001",
+          "family": "arm",
+          "latency_ms": 6025.71,
+          "prompt_tokens": 2030,
+          "output_tokens": 383,
+          "tok_per_s": 63.6,
+          "valid": true
+        },
+        {
+          "bench": "c4",
+          "task_id": "carry-energy_saving-go2-f950c8-s33000",
+          "family": "quadruped",
+          "latency_ms": 5175.28,
+          "prompt_tokens": 2682,
+          "output_tokens": 321,
+          "tok_per_s": 62.0,
+          "valid": true
+        },
+        {
+          "bench": "c4",
+          "task_id": "locomujoco/Atlas_lafan1_walk3_subject2/434152675",
+          "family": "humanoid",
+          "latency_ms": 5839.81,
+          "prompt_tokens": 3447,
+          "output_tokens": 356,
+          "tok_per_s": 61.0,
+          "valid": true
+        },
+        {
+          "bench": "c4",
+          "task_id": "follow_course-fast-diffdrive-5e8b4a-s23000",
+          "family": "mobile_base",
+          "latency_ms": 3726.01,
+          "prompt_tokens": 1758,
+          "output_tokens": 230,
+          "tok_per_s": 61.7,
+          "valid": true
+        },
+        {
+          "bench": "c4",
+          "task_id": "tracks/f1tenth_Hockenheim/840995399",
+          "family": "kart",
+          "latency_ms": 8141.19,
+          "prompt_tokens": 1946,
+          "output_tokens": 524,
+          "tok_per_s": 64.4,
+          "valid": true
+        }
+      ]
+    },
+    "vlc_batched_parallel": {
+      "N=4": {
+        "stats": {
+          "n": 10,
+          "mean_ms": 7363.89,
+          "std_ms": 2363.32,
+          "p50_ms": 6416.91,
+          "p90_ms": 9887.79,
+          "min_ms": 4368.15,
+          "max_ms": 12141.86
+        },
+        "ratio_vs_greedy": 1.421,
+        "speedup_vs_N_sequential": 2.82,
+        "mean_unique_programs": 3.4,
+        "mean_total_output_tokens": 1219.8,
+        "per_task": [
+          {
+            "bench": "barn",
+            "task_id": "barn/world_2/10020",
+            "family": "rover2d",
+            "latency_ms": 5895.09,
+            "prompt_tokens": 5945,
+            "mean_output_tokens": 231.2,
+            "total_output_tokens": 925,
+            "unique_programs": 4
+          },
+          {
+            "bench": "barn",
+            "task_id": "barn/world_30/10300",
+            "family": "rover2d",
+            "latency_ms": 5221.15,
+            "prompt_tokens": 6306,
+            "mean_output_tokens": 210.0,
+            "total_output_tokens": 840,
+            "unique_programs": 4
+          },
+          {
+            "bench": "barn",
+            "task_id": "barn/world_62/10620",
+            "family": "rover2d",
+            "latency_ms": 5357.09,
+            "prompt_tokens": 6756,
+            "mean_output_tokens": 234.8,
+            "total_output_tokens": 939,
+            "unique_programs": 2
+          },
+          {
+            "bench": "commonroad",
+            "task_id": "commonroad/DEU_Dresden-49_11_I-1:330/1885936672",
+            "family": "kart",
+            "latency_ms": 8684.98,
+            "prompt_tokens": 2203,
+            "mean_output_tokens": 311.2,
+            "total_output_tokens": 1245,
+            "unique_programs": 4
+          },
+          {
+            "bench": "commonroad",
+            "task_id": "commonroad/DEU_Test-1_1_T-1:8/1464915003",
+            "family": "kart",
+            "latency_ms": 6364.52,
+            "prompt_tokens": 1863,
+            "mean_output_tokens": 190.0,
+            "total_output_tokens": 760,
+            "unique_programs": 4
+          },
+          {
+            "bench": "c4",
+            "task_id": "open_drawer-careful-vx300s-208c29-s1085001",
+            "family": "arm",
+            "latency_ms": 9637.34,
+            "prompt_tokens": 2030,
+            "mean_output_tokens": 449.8,
+            "total_output_tokens": 1799,
+            "unique_programs": 4
+          },
+          {
+            "bench": "c4",
+            "task_id": "carry-energy_saving-go2-f950c8-s33000",
+            "family": "quadruped",
+            "latency_ms": 6469.3,
+            "prompt_tokens": 2682,
+            "mean_output_tokens": 281.8,
+            "total_output_tokens": 1127,
+            "unique_programs": 2
+          },
+          {
+            "bench": "c4",
+            "task_id": "locomujoco/Atlas_lafan1_walk3_subject2/434152675",
+            "family": "humanoid",
+            "latency_ms": 9499.41,
+            "prompt_tokens": 3447,
+            "mean_output_tokens": 401.0,
+            "total_output_tokens": 1604,
+            "unique_programs": 4
+          },
+          {
+            "bench": "c4",
+            "task_id": "follow_course-fast-diffdrive-5e8b4a-s23000",
+            "family": "mobile_base",
+            "latency_ms": 4368.15,
+            "prompt_tokens": 1758,
+            "mean_output_tokens": 180.5,
+            "total_output_tokens": 722,
+            "unique_programs": 2
+          },
+          {
+            "bench": "c4",
+            "task_id": "tracks/f1tenth_Hockenheim/840995399",
+            "family": "kart",
+            "latency_ms": 12141.86,
+            "prompt_tokens": 1946,
+            "mean_output_tokens": 559.2,
+            "total_output_tokens": 2237,
+            "unique_programs": 4
+          }
+        ]
+      },
+      "N=8": {
+        "stats": {
+          "n": 10,
+          "mean_ms": 8673.85,
+          "std_ms": 2266.61,
+          "p50_ms": 7558.23,
+          "p90_ms": 12328.53,
+          "min_ms": 6576.3,
+          "max_ms": 13310.55
+        },
+        "ratio_vs_greedy": 1.673,
+        "speedup_vs_N_sequential": 4.78,
+        "mean_unique_programs": 5.5,
+        "mean_total_output_tokens": 2595.0,
+        "per_task": [
+          {
+            "bench": "barn",
+            "task_id": "barn/world_2/10020",
+            "family": "rover2d",
+            "latency_ms": 7133.49,
+            "prompt_tokens": 5945,
+            "mean_output_tokens": 242.9,
+            "total_output_tokens": 1943,
+            "unique_programs": 5
+          },
+          {
+            "bench": "barn",
+            "task_id": "barn/world_30/10300",
+            "family": "rover2d",
+            "latency_ms": 6576.3,
+            "prompt_tokens": 6306,
+            "mean_output_tokens": 279.4,
+            "total_output_tokens": 2235,
+            "unique_programs": 5
+          },
+          {
+            "bench": "barn",
+            "task_id": "barn/world_62/10620",
+            "family": "rover2d",
+            "latency_ms": 6932.87,
+            "prompt_tokens": 6756,
+            "mean_output_tokens": 246.5,
+            "total_output_tokens": 1972,
+            "unique_programs": 7
+          },
+          {
+            "bench": "commonroad",
+            "task_id": "commonroad/DEU_Dresden-49_11_I-1:330/1885936672",
+            "family": "kart",
+            "latency_ms": 7917.64,
+            "prompt_tokens": 2203,
+            "mean_output_tokens": 305.5,
+            "total_output_tokens": 2444,
+            "unique_programs": 5
+          },
+          {
+            "bench": "commonroad",
+            "task_id": "commonroad/DEU_Test-1_1_T-1:8/1464915003",
+            "family": "kart",
+            "latency_ms": 8694.67,
+            "prompt_tokens": 1863,
+            "mean_output_tokens": 361.9,
+            "total_output_tokens": 2895,
+            "unique_programs": 4
+          },
+          {
+            "bench": "c4",
+            "task_id": "open_drawer-careful-vx300s-208c29-s1085001",
+            "family": "arm",
+            "latency_ms": 12219.42,
+            "prompt_tokens": 2030,
+            "mean_output_tokens": 479.6,
+            "total_output_tokens": 3837,
+            "unique_programs": 7
+          },
+          {
+            "bench": "c4",
+            "task_id": "carry-energy_saving-go2-f950c8-s33000",
+            "family": "quadruped",
+            "latency_ms": 7198.81,
+            "prompt_tokens": 2682,
+            "mean_output_tokens": 301.4,
+            "total_output_tokens": 2411,
+            "unique_programs": 2
+          },
+          {
+            "bench": "c4",
+            "task_id": "locomujoco/Atlas_lafan1_walk3_subject2/434152675",
+            "family": "humanoid",
+            "latency_ms": 9890.29,
+            "prompt_tokens": 3447,
+            "mean_output_tokens": 303.9,
+            "total_output_tokens": 2431,
+            "unique_programs": 6
+          },
+          {
+            "bench": "c4",
+            "task_id": "follow_course-fast-diffdrive-5e8b4a-s23000",
+            "family": "mobile_base",
+            "latency_ms": 6864.41,
+            "prompt_tokens": 1758,
+            "mean_output_tokens": 186.8,
+            "total_output_tokens": 1494,
+            "unique_programs": 6
+          },
+          {
+            "bench": "c4",
+            "task_id": "tracks/f1tenth_Hockenheim/840995399",
+            "family": "kart",
+            "latency_ms": 13310.55,
+            "prompt_tokens": 1946,
+            "mean_output_tokens": 536.0,
+            "total_output_tokens": 4288,
+            "unique_programs": 8
+          }
+        ]
+      },
+      "N=16": {
+        "stats": {
+          "n": 10,
+          "mean_ms": 12391.42,
+          "std_ms": 4327.01,
+          "p50_ms": 10870.93,
+          "p90_ms": 19587.8,
+          "min_ms": 7664.33,
+          "max_ms": 19874.43
+        },
+        "ratio_vs_greedy": 2.39,
+        "speedup_vs_N_sequential": 6.69,
+        "mean_unique_programs": 9.2,
+        "mean_total_output_tokens": 5278.5,
+        "per_task": [
+          {
+            "bench": "barn",
+            "task_id": "barn/world_2/10020",
+            "family": "rover2d",
+            "latency_ms": 8262.3,
+            "prompt_tokens": 5945,
+            "mean_output_tokens": 234.6,
+            "total_output_tokens": 3754,
+            "unique_programs": 7
+          },
+          {
+            "bench": "barn",
+            "task_id": "barn/world_30/10300",
+            "family": "rover2d",
+            "latency_ms": 7664.33,
+            "prompt_tokens": 6306,
+            "mean_output_tokens": 266.7,
+            "total_output_tokens": 4267,
+            "unique_programs": 7
+          },
+          {
+            "bench": "barn",
+            "task_id": "barn/world_62/10620",
+            "family": "rover2d",
+            "latency_ms": 9082.31,
+            "prompt_tokens": 6756,
+            "mean_output_tokens": 261.3,
+            "total_output_tokens": 4181,
+            "unique_programs": 10
+          },
+          {
+            "bench": "commonroad",
+            "task_id": "commonroad/DEU_Dresden-49_11_I-1:330/1885936672",
+            "family": "kart",
+            "latency_ms": 19555.95,
+            "prompt_tokens": 2203,
+            "mean_output_tokens": 399.3,
+            "total_output_tokens": 6389,
+            "unique_programs": 9
+          },
+          {
+            "bench": "commonroad",
+            "task_id": "commonroad/DEU_Test-1_1_T-1:8/1464915003",
+            "family": "kart",
+            "latency_ms": 12245.78,
+            "prompt_tokens": 1863,
+            "mean_output_tokens": 332.4,
+            "total_output_tokens": 5319,
+            "unique_programs": 10
+          },
+          {
+            "bench": "c4",
+            "task_id": "open_drawer-careful-vx300s-208c29-s1085001",
+            "family": "arm",
+            "latency_ms": 19874.43,
+            "prompt_tokens": 2030,
+            "mean_output_tokens": 437.4,
+            "total_output_tokens": 6998,
+            "unique_programs": 10
+          },
+          {
+            "bench": "c4",
+            "task_id": "carry-energy_saving-go2-f950c8-s33000",
+            "family": "quadruped",
+            "latency_ms": 9031.02,
+            "prompt_tokens": 2682,
+            "mean_output_tokens": 311.2,
+            "total_output_tokens": 4979,
+            "unique_programs": 2
+          },
+          {
+            "bench": "c4",
+            "task_id": "locomujoco/Atlas_lafan1_walk3_subject2/434152675",
+            "family": "humanoid",
+            "latency_ms": 13306.37,
+            "prompt_tokens": 3447,
+            "mean_output_tokens": 343.0,
+            "total_output_tokens": 5488,
+            "unique_programs": 13
+          },
+          {
+            "bench": "c4",
+            "task_id": "follow_course-fast-diffdrive-5e8b4a-s23000",
+            "family": "mobile_base",
+            "latency_ms": 9496.08,
+            "prompt_tokens": 1758,
+            "mean_output_tokens": 207.1,
+            "total_output_tokens": 3314,
+            "unique_programs": 8
+          },
+          {
+            "bench": "c4",
+            "task_id": "tracks/f1tenth_Hockenheim/840995399",
+            "family": "kart",
+            "latency_ms": 15395.63,
+            "prompt_tokens": 1946,
+            "mean_output_tokens": 506.0,
+            "total_output_tokens": 8096,
+            "unique_programs": 16
+          }
+        ]
+      }
+    },
+    "qwen_fewshot_n1": {
+      "stats": {
+        "n": 10,
+        "mean_ms": 2423.01,
+        "std_ms": 773.88,
+        "p50_ms": 2198.07,
+        "p90_ms": 3089.69,
+        "min_ms": 1553.93,
+        "max_ms": 4297.29
+      },
+      "mean_prompt_tokens": 4132.6,
+      "mean_output_tokens": 202.8,
+      "per_task": [
+        {
+          "bench": "barn",
+          "task_id": "barn/world_2/10020",
+          "latency_ms": 1553.93,
+          "prompt_tokens": 6584,
+          "output_tokens": 138
+        },
+        {
+          "bench": "barn",
+          "task_id": "barn/world_30/10300",
+          "latency_ms": 2056.11,
+          "prompt_tokens": 6945,
+          "output_tokens": 138
+        },
+        {
+          "bench": "barn",
+          "task_id": "barn/world_62/10620",
+          "latency_ms": 1970.31,
+          "prompt_tokens": 7395,
+          "output_tokens": 138
+        },
+        {
+          "bench": "commonroad",
+          "task_id": "commonroad/DEU_Dresden-49_11_I-1:330/1885936672",
+          "latency_ms": 2955.51,
+          "prompt_tokens": 2842,
+          "output_tokens": 262
+        },
+        {
+          "bench": "commonroad",
+          "task_id": "commonroad/DEU_Test-1_1_T-1:8/1464915003",
+          "latency_ms": 2945.69,
+          "prompt_tokens": 2502,
+          "output_tokens": 262
+        },
+        {
+          "bench": "c4",
+          "task_id": "open_drawer-careful-vx300s-208c29-s1085001",
+          "latency_ms": 4297.29,
+          "prompt_tokens": 2669,
+          "output_tokens": 386
+        },
+        {
+          "bench": "c4",
+          "task_id": "carry-energy_saving-go2-f950c8-s33000",
+          "latency_ms": 2514.25,
+          "prompt_tokens": 3321,
+          "output_tokens": 211
+        },
+        {
+          "bench": "c4",
+          "task_id": "locomujoco/Atlas_lafan1_walk3_subject2/434152675",
+          "latency_ms": 2340.04,
+          "prompt_tokens": 4086,
+          "output_tokens": 186
+        },
+        {
+          "bench": "c4",
+          "task_id": "follow_course-fast-diffdrive-5e8b4a-s23000",
+          "latency_ms": 1677.84,
+          "prompt_tokens": 2397,
+          "output_tokens": 143
+        },
+        {
+          "bench": "c4",
+          "task_id": "tracks/f1tenth_Hockenheim/840995399",
+          "latency_ms": 1919.11,
+          "prompt_tokens": 2585,
+          "output_tokens": 164
+        }
+      ]
+    },
+    "pgov_qwen_select": {
+      "stats": {
+        "n": 10,
+        "mean_ms": 812.93,
+        "std_ms": 164.16,
+        "p50_ms": 814.95,
+        "p90_ms": 905.44,
+        "min_ms": 636.77,
+        "max_ms": 1243.4
+      },
+      "mean_prompt_tokens": 4110.2,
+      "mean_output_tokens": 49.0,
+      "per_task": [
+        {
+          "task_id": "reach-careful-xarm7-ca137d-s218000",
+          "family": "arm",
+          "n_cands": 4,
+          "latency_ms": 867.89,
+          "prompt_tokens": 4831,
+          "output_tokens": 44
+        },
+        {
+          "task_id": "reach-energy_saving-ur5e-c009a8-s143000",
+          "family": "arm",
+          "n_cands": 5,
+          "latency_ms": 1243.4,
+          "prompt_tokens": 4708,
+          "output_tokens": 80
+        },
+        {
+          "task_id": "locomujoco/Atlas_lafan1_walk3_subject2/434152675",
+          "family": "humanoid",
+          "n_cands": 8,
+          "latency_ms": 797.19,
+          "prompt_tokens": 2912,
+          "output_tokens": 58
+        },
+        {
+          "task_id": "locomujoco/BoosterT1_lafan1_walk2_subject4/1828726608",
+          "family": "humanoid",
+          "n_cands": 8,
+          "latency_ms": 636.77,
+          "prompt_tokens": 3069,
+          "output_tokens": 37
+        },
+        {
+          "task_id": "carry-fast-go2-03e825-s29000",
+          "family": "quadruped",
+          "n_cands": 8,
+          "latency_ms": 832.71,
+          "prompt_tokens": 5274,
+          "output_tokens": 44
+        },
+        {
+          "task_id": "carry-fast-go2-b5dc55-s31001",
+          "family": "quadruped",
+          "n_cands": 8,
+          "latency_ms": 849.44,
+          "prompt_tokens": 5228,
+          "output_tokens": 48
+        },
+        {
+          "task_id": "drive_lap-energy_saving-rover2d-a938df-s1",
+          "family": "rover2d",
+          "n_cands": 7,
+          "latency_ms": 718.38,
+          "prompt_tokens": 3287,
+          "output_tokens": 46
+        },
+        {
+          "task_id": "drive_lap-fast-rover2d-256e70-s25000",
+          "family": "rover2d",
+          "n_cands": 8,
+          "latency_ms": 676.34,
+          "prompt_tokens": 4048,
+          "output_tokens": 40
+        },
+        {
+          "task_id": "tracks/f1tenth_Hockenheim/840995399",
+          "family": "kart",
+          "n_cands": 8,
+          "latency_ms": 671.37,
+          "prompt_tokens": 4028,
+          "output_tokens": 39
+        },
+        {
+          "task_id": "drive_lap-gentle-kart-2e9fb4-s4000",
+          "family": "kart",
+          "n_cands": 8,
+          "latency_ms": 835.8,
+          "prompt_tokens": 3717,
+          "output_tokens": 54
+        }
+      ]
+    },
+    "vlc_repair_r1": {
+      "stats": {
+        "n": 10,
+        "mean_ms": 6224.18,
+        "std_ms": 1613.68,
+        "p50_ms": 5826.64,
+        "p90_ms": 8982.7,
+        "min_ms": 4358.82,
+        "max_ms": 9020.3
+      },
+      "mean_prompt_tokens": 4157.2,
+      "mean_output_tokens": 564.0,
+      "per_task": [
+        {
+          "bench": "barn",
+          "task_id": "barn/world_2/10020",
+          "latency_ms": 4585.51,
+          "prompt_tokens": 6498,
+          "output_tokens": 392
+        },
+        {
+          "bench": "barn",
+          "task_id": "barn/world_30/10300",
+          "latency_ms": 4623.33,
+          "prompt_tokens": 6902,
+          "output_tokens": 392
+        },
+        {
+          "bench": "barn",
+          "task_id": "barn/world_62/10620",
+          "latency_ms": 6596.48,
+          "prompt_tokens": 7310,
+          "output_tokens": 577
+        },
+        {
+          "bench": "commonroad",
+          "task_id": "commonroad/DEU_Dresden-49_11_I-1:330/1885936672",
+          "latency_ms": 6164.07,
+          "prompt_tokens": 2913,
+          "output_tokens": 568
+        },
+        {
+          "bench": "commonroad",
+          "task_id": "commonroad/DEU_Test-1_1_T-1:8/1464915003",
+          "latency_ms": 5489.2,
+          "prompt_tokens": 2567,
+          "output_tokens": 506
+        },
+        {
+          "bench": "c4",
+          "task_id": "open_drawer-careful-vx300s-208c29-s1085001",
+          "latency_ms": 9020.3,
+          "prompt_tokens": 2767,
+          "output_tokens": 839
+        },
+        {
+          "bench": "c4",
+          "task_id": "carry-energy_saving-go2-f950c8-s33000",
+          "latency_ms": 5430.27,
+          "prompt_tokens": 3336,
+          "output_tokens": 495
+        },
+        {
+          "bench": "c4",
+          "task_id": "locomujoco/Atlas_lafan1_walk3_subject2/434152675",
+          "latency_ms": 8978.52,
+          "prompt_tokens": 4145,
+          "output_tokens": 828
+        },
+        {
+          "bench": "c4",
+          "task_id": "follow_course-fast-diffdrive-5e8b4a-s23000",
+          "latency_ms": 4358.82,
+          "prompt_tokens": 2331,
+          "output_tokens": 394
+        },
+        {
+          "bench": "c4",
+          "task_id": "tracks/f1tenth_Hockenheim/840995399",
+          "latency_ms": 6995.26,
+          "prompt_tokens": 2803,
+          "output_tokens": 649
+        }
+      ]
+    },
+    "oap_qwen_sequential": {
+      "draft": {
+        "n": 6,
+        "mean_ms": 7037.12,
+        "std_ms": 1770.36,
+        "p50_ms": 6328.22,
+        "p90_ms": 8854.91,
+        "min_ms": 5758.39,
+        "max_ms": 10929.9
+      },
+      "review": {
+        "n": 6,
+        "mean_ms": 7646.26,
+        "std_ms": 1500.87,
+        "p50_ms": 6982.23,
+        "p90_ms": 9187.03,
+        "min_ms": 6732.77,
+        "max_ms": 10960.02
+      },
+      "feedback_per_round": {
+        "n": 6,
+        "mean_ms": 7686.35,
+        "std_ms": 1480.0,
+        "p50_ms": 7061.94,
+        "p90_ms": 9174.92,
+        "min_ms": 6800.33,
+        "max_ms": 10955.87
+      },
+      "b3_llm_only_mean_ms": 30056.08,
+      "b8_llm_only_mean_ms": 68487.83,
+      "token_samples": [
+        {
+          "task_id": "barn/world_2/10020",
+          "draft_in": 5989,
+          "draft_out": 540,
+          "review_in": 6568,
+          "review_out": 630,
+          "fb_in": 7478,
+          "fb_out": 632
+        },
+        {
+          "task_id": "barn/world_30/10300",
+          "draft_in": 6351,
+          "draft_out": 575,
+          "review_in": 6965,
+          "review_out": 664,
+          "fb_in": 7909,
+          "fb_out": 668
+        },
+        {
+          "task_id": "barn/world_62/10620",
+          "draft_in": 6801,
+          "draft_out": 538,
+          "review_in": 7378,
+          "review_out": 628,
+          "fb_in": 8286,
+          "fb_out": 631
+        },
+        {
+          "task_id": "commonroad/DEU_Dresden-49_11_I-1:330/1885936672",
+          "draft_in": 2271,
+          "draft_out": 626,
+          "review_in": 2936,
+          "review_out": 626,
+          "fb_in": 3842,
+          "fb_out": 626
+        },
+        {
+          "task_id": "commonroad/DEU_Test-1_1_T-1:8/1464915003",
+          "draft_in": 1926,
+          "draft_out": 534,
+          "review_in": 2499,
+          "review_out": 692,
+          "fb_in": 3471,
+          "fb_out": 689
+        },
+        {
+          "task_id": "open_drawer-careful-vx300s-208c29-s1085001",
+          "draft_in": 2097,
+          "draft_out": 1024,
+          "review_in": 3160,
+          "review_out": 1024,
+          "fb_in": 4465,
+          "fb_out": 1024
+        }
+      ]
+    }
+  },
+  "sim_and_planners_h200": {
+    "hardware": {
+      "gpu_name": "NVIDIA H200",
+      "gpu_mem_gb": 139.8,
+      "gpu_count": 1,
+      "cpu_count": 24,
+      "nvidia_smi": "NVIDIA H200, 143771 MiB, 620.70.06",
+      "platform": "Modal 1x H200"
+    },
+    "dryrun_verification": {
+      "barn_rover2d": {
+        "horizon_s": 20.0,
+        "cpu": {
+          "E=1": {
+            "wall_ms": 7138.75,
+            "per_episode_ms": 7138.75,
+            "mean_sim_s": 8.4,
+            "statuses": [
+              "done"
+            ]
+          },
+          "E=2": {
+            "wall_ms": 12969.7,
+            "per_episode_ms": 6484.85,
+            "mean_sim_s": 8.7,
+            "statuses": [
+              "done",
+              "done"
+            ]
+          },
+          "E=8": {
+            "wall_ms": 49493.68,
+            "per_episode_ms": 6186.71,
+            "mean_sim_s": 8.7,
+            "statuses": [
+              "done",
+              "done"
+            ]
+          },
+          "E=16": {
+            "wall_ms": 98207.29,
+            "per_episode_ms": 6137.96,
+            "mean_sim_s": 8.7,
+            "statuses": [
+              "done",
+              "done"
+            ]
+          }
+        },
+        "mjx": {
+          "E=1": {
+            "wall_ms": 1924.35,
+            "per_episode_ms": 1924.35,
+            "mean_sim_s": 8.9,
+            "statuses": [
+              "done"
+            ]
+          },
+          "E=2": {
+            "wall_ms": 3861.95,
+            "per_episode_ms": 1930.97,
+            "mean_sim_s": 8.8,
+            "statuses": [
+              "done",
+              "done"
+            ]
+          },
+          "E=8": {
+            "wall_ms": 23685.99,
+            "per_episode_ms": 2960.75,
+            "mean_sim_s": 8.8,
+            "statuses": [
+              "done",
+              "done"
+            ]
+          },
+          "E=16": {
+            "wall_ms": 21916.73,
+            "per_episode_ms": 1369.8,
+            "mean_sim_s": 8.8,
+            "statuses": [
+              "done",
+              "done"
+            ]
+          }
+        }
+      },
+      "commonroad_kart": {
+        "horizon_s": 15.0,
+        "cpu": {
+          "E=1": {
+            "wall_ms": 3319.44,
+            "per_episode_ms": 3319.44,
+            "mean_sim_s": 15.0
+          },
+          "E=2": {
+            "wall_ms": 9196.12,
+            "per_episode_ms": 4598.06,
+            "mean_sim_s": 15.0
+          },
+          "E=8": {
+            "wall_ms": 35851.21,
+            "per_episode_ms": 4481.4,
+            "mean_sim_s": 15.0
+          },
+          "E=16": {
+            "wall_ms": 74042.53,
+            "per_episode_ms": 4627.66,
+            "mean_sim_s": 15.0
+          }
+        },
+        "mjx": {
+          "E=1": {
+            "wall_ms": 10844.48,
+            "per_episode_ms": 10844.48,
+            "mean_sim_s": 15.0
+          },
+          "E=2": {
+            "wall_ms": 31296.62,
+            "per_episode_ms": 15648.31,
+            "mean_sim_s": 15.0
+          },
+          "E=8": {
+            "wall_ms": 51677.46,
+            "per_episode_ms": 6459.68,
+            "mean_sim_s": 15.0
+          },
+          "E=16": {
+            "wall_ms": 81981.07,
+            "per_episode_ms": 5123.82,
+            "mean_sim_s": 15.0
+          }
+        }
+      }
+    },
+    "mpc_control_loop_full": {
+      "rover2d_barn_cpu_replan1": {
+        "n": 60,
+        "mean_ms": 67.3,
+        "std_ms": 1.68,
+        "p50_ms": 67.02,
+        "p90_ms": 68.95,
+        "min_ms": 64.82,
+        "max_ms": 76.99,
+        "control_hz": 14.9,
+        "target_dt_ms": 50.0,
+        "target_hz": 20.0,
+        "replan_every": 1,
+        "backend": "cpu",
+        "status_after": "floor_clip"
+      },
+      "rover2d_barn_cpu_replan2": {
+        "n": 60,
+        "mean_ms": 35.64,
+        "std_ms": 31.94,
+        "p50_ms": 35.1,
+        "p90_ms": 68.29,
+        "min_ms": 3.33,
+        "max_ms": 69.43,
+        "control_hz": 28.1,
+        "target_dt_ms": 50.0,
+        "target_hz": 20.0,
+        "replan_every": 2,
+        "backend": "cpu",
+        "status_after": "floor_clip"
+      },
+      "rover2d_barn_mjx_replan1": {
+        "n": 60,
+        "mean_ms": 14.96,
+        "std_ms": 0.41,
+        "p50_ms": 14.98,
+        "p90_ms": 15.5,
+        "min_ms": 14.12,
+        "max_ms": 15.8,
+        "control_hz": 66.8,
+        "target_dt_ms": 50.0,
+        "target_hz": 20.0,
+        "replan_every": 1,
+        "backend": "mjx",
+        "status_after": "floor_clip"
+      },
+      "rover2d_barn_mjx_replan2": {
+        "n": 60,
+        "mean_ms": 9.7,
+        "std_ms": 5.85,
+        "p50_ms": 9.8,
+        "p90_ms": 15.75,
+        "min_ms": 3.42,
+        "max_ms": 15.97,
+        "control_hz": 103.1,
+        "target_dt_ms": 50.0,
+        "target_hz": 20.0,
+        "replan_every": 2,
+        "backend": "mjx",
+        "status_after": "floor_clip"
+      },
+      "kart_commonroad_cpu_replan1": {
+        "n": 60,
+        "mean_ms": 9.85,
+        "std_ms": 1.6,
+        "p50_ms": 9.69,
+        "p90_ms": 10.14,
+        "min_ms": 8.76,
+        "max_ms": 21.56,
+        "control_hz": 101.5,
+        "target_dt_ms": 40.0,
+        "target_hz": 25.0,
+        "replan_every": 1,
+        "backend": "cpu",
+        "status_after": "running"
+      },
+      "kart_commonroad_cpu_replan2": {
+        "n": 60,
+        "mean_ms": 6.32,
+        "std_ms": 2.89,
+        "p50_ms": 6.12,
+        "p90_ms": 9.36,
+        "min_ms": 3.13,
+        "max_ms": 9.6,
+        "control_hz": 158.2,
+        "target_dt_ms": 40.0,
+        "target_hz": 25.0,
+        "replan_every": 2,
+        "backend": "cpu",
+        "status_after": "running"
+      },
+      "kart_commonroad_mjx_replan1": {
+        "n": 60,
+        "mean_ms": 44.24,
+        "std_ms": 0.57,
+        "p50_ms": 44.14,
+        "p90_ms": 44.81,
+        "min_ms": 43.38,
+        "max_ms": 45.88,
+        "control_hz": 22.6,
+        "target_dt_ms": 40.0,
+        "target_hz": 25.0,
+        "replan_every": 1,
+        "backend": "mjx",
+        "status_after": "running"
+      },
+      "kart_commonroad_mjx_replan2": {
+        "n": 60,
+        "mean_ms": 23.93,
+        "std_ms": 20.57,
+        "p50_ms": 23.99,
+        "p90_ms": 45.07,
+        "min_ms": 3.24,
+        "max_ms": 45.45,
+        "control_hz": 41.8,
+        "target_dt_ms": 40.0,
+        "target_hz": 25.0,
+        "replan_every": 2,
+        "backend": "mjx",
+        "status_after": "running"
+      }
+    },
+    "mpc_rollout_by_family": {
+      "rover2d_rover2d_cpu": {
+        "n": 30,
+        "mean_ms": 5.89,
+        "std_ms": 0.32,
+        "p50_ms": 5.79,
+        "p90_ms": 6.36,
+        "min_ms": 5.49,
+        "max_ms": 6.62,
+        "control_hz": 169.8,
+        "n_samples": 64,
+        "horizon_steps": 40,
+        "target_hz": 20.0
+      },
+      "rover2d_rover2d_mjx_h200": {
+        "n": 30,
+        "mean_ms": 7.45,
+        "std_ms": 0.27,
+        "p50_ms": 7.39,
+        "p90_ms": 7.82,
+        "min_ms": 7.15,
+        "max_ms": 8.29,
+        "control_hz": 134.2,
+        "n_samples": 64,
+        "horizon_steps": 40,
+        "target_hz": 20.0
+      },
+      "kart_kart_cpu": {
+        "n": 30,
+        "mean_ms": 17.74,
+        "std_ms": 0.84,
+        "p50_ms": 17.32,
+        "p90_ms": 19.18,
+        "min_ms": 16.91,
+        "max_ms": 19.59,
+        "control_hz": 56.4,
+        "n_samples": 64,
+        "horizon_steps": 30,
+        "target_hz": 20.0
+      },
+      "kart_kart_mjx_h200": {
+        "n": 30,
+        "mean_ms": 27.75,
+        "std_ms": 0.52,
+        "p50_ms": 27.75,
+        "p90_ms": 28.25,
+        "min_ms": 26.7,
+        "max_ms": 28.91,
+        "control_hz": 36.0,
+        "n_samples": 64,
+        "horizon_steps": 30,
+        "target_hz": 20.0
+      },
+      "mobile_base_diffdrive_cpu": {
+        "n": 30,
+        "mean_ms": 14.02,
+        "std_ms": 0.67,
+        "p50_ms": 13.75,
+        "p90_ms": 14.98,
+        "min_ms": 13.7,
+        "max_ms": 16.34,
+        "control_hz": 71.3,
+        "n_samples": 64,
+        "horizon_steps": 40,
+        "target_hz": 50.0
+      },
+      "mobile_base_diffdrive_mjx_h200": {
+        "n": 30,
+        "mean_ms": 27.29,
+        "std_ms": 1.17,
+        "p50_ms": 27.04,
+        "p90_ms": 29.15,
+        "min_ms": 26.16,
+        "max_ms": 30.99,
+        "control_hz": 36.6,
+        "n_samples": 64,
+        "horizon_steps": 40,
+        "target_hz": 50.0
+      },
+      "arm_panda_cpu": {
+        "n": 30,
+        "mean_ms": 17.29,
+        "std_ms": 0.02,
+        "p50_ms": 17.29,
+        "p90_ms": 17.32,
+        "min_ms": 17.26,
+        "max_ms": 17.34,
+        "control_hz": 57.8,
+        "n_samples": 64,
+        "horizon_steps": 40,
+        "target_hz": 100.0
+      },
+      "arm_panda_mjx_h200": {
+        "n": 30,
+        "mean_ms": 27.13,
+        "std_ms": 0.73,
+        "p50_ms": 27.03,
+        "p90_ms": 27.46,
+        "min_ms": 26.51,
+        "max_ms": 30.81,
+        "control_hz": 36.9,
+        "n_samples": 64,
+        "horizon_steps": 40,
+        "target_hz": 100.0
+      },
+      "quadruped_go2_cpu": {
+        "n": 30,
+        "mean_ms": 54.37,
+        "std_ms": 1.93,
+        "p50_ms": 53.65,
+        "p90_ms": 57.65,
+        "min_ms": 52.77,
+        "max_ms": 58.92,
+        "control_hz": 18.4,
+        "n_samples": 128,
+        "horizon_steps": 25,
+        "target_hz": 50.0
+      },
+      "quadruped_go2_mjx_h200": {
+        "n": 30,
+        "mean_ms": 36.28,
+        "std_ms": 0.95,
+        "p50_ms": 36.02,
+        "p90_ms": 37.34,
+        "min_ms": 34.97,
+        "max_ms": 39.16,
+        "control_hz": 27.6,
+        "n_samples": 128,
+        "horizon_steps": 25,
+        "target_hz": 50.0
+      },
+      "humanoid_h1_cpu": {
+        "n": 30,
+        "mean_ms": 31.4,
+        "std_ms": 0.5,
+        "p50_ms": 31.24,
+        "p90_ms": 31.64,
+        "min_ms": 31.1,
+        "max_ms": 33.38,
+        "control_hz": 31.8,
+        "n_samples": 128,
+        "horizon_steps": 25,
+        "target_hz": 50.0
+      },
+      "humanoid_h1_mjx_h200": {
+        "n": 30,
+        "mean_ms": 36.68,
+        "std_ms": 0.67,
+        "p50_ms": 36.5,
+        "p90_ms": 37.46,
+        "min_ms": 36.02,
+        "max_ms": 39.61,
+        "control_hz": 27.3,
+        "n_samples": 128,
+        "horizon_steps": 25,
+        "target_hz": 50.0
+      }
+    },
+    "baselines": {
+      "commonroad_reactive_planner": {
+        "step_stats": {
+          "n": 125,
+          "mean_ms": 1.41,
+          "std_ms": 2.9,
+          "p50_ms": 0.12,
+          "p90_ms": 7.87,
+          "min_ms": 0.09,
+          "max_ms": 8.54
+        },
+        "control_hz": 709.2,
+        "init_ms": 9.53,
+        "episode_total_compute_ms": 186.05,
+        "steps_measured": 125
+      },
+      "idm_mobil": {
+        "step_stats": {
+          "n": 125,
+          "mean_ms": 0.18,
+          "std_ms": 0.02,
+          "p50_ms": 0.17,
+          "p90_ms": 0.21,
+          "min_ms": 0.14,
+          "max_ms": 0.25
+        },
+        "control_hz": 5555.6,
+        "init_ms": 7.75,
+        "episode_total_compute_ms": 30.04,
+        "steps_measured": 125
+      },
+      "ppo_sb3_cuda": {
+        "step_stats": {
+          "n": 200,
+          "mean_ms": 0.3,
+          "std_ms": 0.01,
+          "p50_ms": 0.29,
+          "p90_ms": 0.3,
+          "min_ms": 0.28,
+          "max_ms": 0.34
+        },
+        "control_hz": 3333.3,
+        "init_ms": 0.0
+      },
+      "ppo_sb3_cpu": {
+        "step_stats": {
+          "n": 200,
+          "mean_ms": 0.13,
+          "std_ms": 0.0,
+          "p50_ms": 0.13,
+          "p90_ms": 0.13,
+          "min_ms": 0.12,
+          "max_ms": 0.16
+        },
+        "control_hz": 7692.3,
+        "init_ms": 0.0
+      },
+      "tdmpc2_5m": {
+        "params_m": 5.36,
+        "step_stats": {
+          "n": 100,
+          "mean_ms": 12.88,
+          "std_ms": 0.81,
+          "p50_ms": 12.77,
+          "p90_ms": 13.98,
+          "min_ms": 11.42,
+          "max_ms": 16.27
+        },
+        "control_hz": 77.6,
+        "init_ms": 0.0
+      },
+      "tdmpc2_19m": {
+        "params_m": 15.43,
+        "step_stats": {
+          "n": 100,
+          "mean_ms": 12.6,
+          "std_ms": 0.47,
+          "p50_ms": 12.44,
+          "p90_ms": 13.12,
+          "min_ms": 12.24,
+          "max_ms": 15.68
+        },
+        "control_hz": 79.4,
+        "init_ms": 0.0
+      },
+      "appld_barn": {
+        "step_stats": {
+          "n": 150,
+          "mean_ms": 0.7,
+          "std_ms": 0.14,
+          "p50_ms": 0.63,
+          "p90_ms": 0.85,
+          "min_ms": 0.55,
+          "max_ms": 1.45
+        },
+        "control_hz": 1428.6,
+        "init_ms": 60.27,
+        "episode_total_compute_ms": 165.91,
+        "steps_measured": 150
+      },
+      "dwa_barn_tuned": {
+        "step_stats": {
+          "n": 150,
+          "mean_ms": 0.85,
+          "std_ms": 0.03,
+          "p50_ms": 0.85,
+          "p90_ms": 0.88,
+          "min_ms": 0.79,
+          "max_ms": 0.96
+        },
+        "control_hz": 1176.5,
+        "init_ms": 60.27,
+        "episode_total_compute_ms": 187.7,
+        "steps_measured": 150
+      },
+      "nav2_mppi_fast": {
+        "step_stats": {
+          "n": 150,
+          "mean_ms": 10.28,
+          "std_ms": 0.23,
+          "p50_ms": 10.26,
+          "p90_ms": 10.35,
+          "min_ms": 9.95,
+          "max_ms": 12.85
+        },
+        "control_hz": 97.3,
+        "init_ms": 60.27,
+        "episode_total_compute_ms": 1602.0,
+        "steps_measured": 150
+      },
+      "nav2_mppi_official": {
+        "step_stats": {
+          "n": 150,
+          "mean_ms": 7.19,
+          "std_ms": 0.06,
+          "p50_ms": 7.19,
+          "p90_ms": 7.26,
+          "min_ms": 7.07,
+          "max_ms": 7.35
+        },
+        "control_hz": 139.1,
+        "init_ms": 60.27,
+        "episode_total_compute_ms": 1139.1,
+        "steps_measured": 150
+      }
+    },
+    "mpc_timing_definitions": {
+      "mpc_control_loop_full": "True closed-loop OracleMPC.step(qpos, qvel, sc) wall time including spline sampling, CostScript cost evaluation, safety-floor adapter, and scene observation (n=60 steady-state steps after 6-step warmup).",
+      "mpc_rollout_by_family": "Raw MuJoCo/MJX physics rollout kernel throughput (64/128 candidates); represents a lower bound on full MPC step time."
+    }
+  },
+  "pi05_vla_h200": {
+    "hardware": {
+      "gpu_name": "NVIDIA H200",
+      "gpu_mem_gb": 139.8,
+      "gpu_count": 1,
+      "nvidia_smi": "NVIDIA H200, 143771 MiB, 620.70.06",
+      "platform": "Modal 1x H200"
+    },
+    "model": "pi0.5 (PaliGemma-3B + Gemma-300M Action Expert, 2x224px, 10-step flow matching, 50-step chunk, BF16)",
+    "params_b": 2.708,
+    "chunk_size": 50,
+    "denoise_steps": 10,
+    "eager_bf16": {
+      "chunk_stats": {
+        "n": 30,
+        "mean_ms": 67.48,
+        "std_ms": 3.24,
+        "p50_ms": 66.21,
+        "p90_ms": 73.48,
+        "min_ms": 65.47,
+        "max_ms": 78.25
+      },
+      "chunk_hz": 14.82,
+      "amortized_per_step_ms": 1.35
+    },
+    "compiled_bf16": {
+      "chunk_stats": {
+        "n": 30,
+        "mean_ms": 32.88,
+        "std_ms": 0.37,
+        "p50_ms": 32.87,
+        "p90_ms": 33.4,
+        "min_ms": 32.32,
+        "max_ms": 33.77
+      },
+      "chunk_hz": 30.41,
+      "amortized_per_step_ms": 0.658
+    }
+  },
+  "oap_gpt61_sol_api_logs": {
+    "barn_oap_gpt61_sol": {
+      "n_calls": 111,
+      "total_usd": 1.8445,
+      "n_tasks": 30,
+      "by_call_type": {
+        "draft": {
+          "n": 30,
+          "mean_s": 17.56,
+          "p50_s": 16.53,
+          "p90_s": 28.7
+        },
+        "review": {
+          "n": 30,
+          "mean_s": 22.36,
+          "p50_s": 21.49,
+          "p90_s": 28.0
+        },
+        "feedback": {
+          "n": 51,
+          "mean_s": 19.3,
+          "p50_s": 19.13,
+          "p90_s": 26.67
+        }
+      },
+      "all_calls": {
+        "n": 111,
+        "mean_s": 19.66,
+        "p50_s": 19.64,
+        "p90_s": 26.67
+      }
+    },
+    "commonroad_oap_gpt61_sol": {
+      "n_calls": 7,
+      "n_tasks": 2,
+      "all_calls": {
+        "n": 7,
+        "mean_s": 20.13,
+        "p50_s": 18.98,
+        "p90_s": 27.71
+      }
+    }
+  },
+  "end_to_end_planning_latency": {
+    "vlc_greedy_n1": {
+      "planning_ms": 5183.6,
+      "planning_s": 5.18,
+      "api_usd": 0.0
+    },
+    "vlc_n8_llm_only": {
+      "planning_ms": 8673.9,
+      "planning_s": 8.67,
+      "api_usd": 0.0
+    },
+    "qwen_fewshot_n1": {
+      "planning_ms": 2423.0,
+      "planning_s": 2.42,
+      "api_usd": 0.0
+    },
+    "adaptive_vlc_c4_n8_heuristic": {
+      "early_exit_rate": 0.62,
+      "r1_rate": 0.0,
+      "planning_ms": 13266.9,
+      "planning_s": 13.27,
+      "api_usd": 0.0,
+      "source": "Audited held-out suite early-exit rate (62%) -> N=8 zero-LLM heuristic PGOV ($0 local)"
+    },
+    "adaptive_vlc_c4_n8": {
+      "early_exit_rate": 0.62,
+      "r1_rate": 0.0,
+      "planning_ms": 13575.8,
+      "planning_s": 13.58,
+      "api_usd": 0.0,
+      "source": "Audited held-out suite early-exit rate (62%) -> N=8 local Qwen3.8 PGOV"
+    },
+    "adaptive_vlc_c4": {
+      "early_exit_rate": 0.62,
+      "r1_rate": 0.0,
+      "planning_ms": 16914.4,
+      "planning_s": 16.91,
+      "api_usd": 0.0,
+      "source": "Audited held-out suite early-exit rate (62%) -> N=16 local Qwen3.8 PGOV ($0 local)"
+    },
+    "adaptive_vlc_barn": {
+      "early_exit_rate": 0.1,
+      "r1_rate": 0.4,
+      "planning_ms": 35179.1,
+      "planning_s": 35.18,
+      "api_usd": 0.0,
+      "source": "Audited BARN final JSON"
+    },
+    "adaptive_vlc_commonroad": {
+      "early_exit_rate": 0.0,
+      "r1_rate": 0.8868,
+      "repair_k": 6,
+      "planning_ms": 127730.2,
+      "planning_s": 127.73,
+      "api_usd": 0.0,
+      "source": "Audited CommonRoad final JSON (K=6 batched R=1 repair, heuristic PGOV, CPU M=2 DR -> 41.5%)"
+    },
+    "adaptive_vlc_commonroad_k1": {
+      "early_exit_rate": 0.0,
+      "r1_rate": 0.8868,
+      "repair_k": 1,
+      "planning_ms": 86023.7,
+      "planning_s": 86.02,
+      "api_usd": 0.0,
+      "source": "Audited CommonRoad single-sample R=1 repair (K=1, CPU M=2 DR -> 32.1%)"
+    },
+    "always_on_n4_pgov_m1": {
+      "planning_ms": 12834.1,
+      "planning_s": 12.83,
+      "api_usd": 0.0
+    },
+    "always_on_n8_pgov_m1": {
+      "planning_ms": 17020.7,
+      "planning_s": 17.02,
+      "api_usd": 0.0
+    },
+    "always_on_n16_pgov_m1": {
+      "planning_ms": 25806.5,
+      "planning_s": 25.81,
+      "api_usd": 0.0
+    },
+    "always_on_n8_pgov_m2": {
+      "planning_ms": 24554.6,
+      "planning_s": 24.55,
+      "api_usd": 0.0
+    },
+    "always_on_n8_pgov_r1_m2": {
+      "planning_ms": 34640.7,
+      "planning_s": 34.64,
+      "api_usd": 0.0
+    },
+    "oap_qwen38_b3_seq": {
+      "planning_ms": 35829.1,
+      "planning_s": 35.83,
+      "api_usd": 0.0
+    },
+    "oap_qwen38_b8_seq": {
+      "planning_ms": 83882.6,
+      "planning_s": 83.88,
+      "api_usd": 0.0
+    },
+    "oap_gpt61_sol_b3_api": {
+      "planning_ms": 84293.1,
+      "planning_s": 84.29,
+      "note": "External OpenAI API wall time (111 logged BARN calls) + 1x H200 MJX dry-run (not H200 LLM inference)"
+    },
+    "oap_gpt61_sol_b8_api": {
+      "planning_ms": 190414.8,
+      "planning_s": 190.41,
+      "note": "External OpenAI API wall time (111 logged BARN calls) + 1x H200 MJX dry-run (not H200 LLM inference)"
+    },
+    "oap_qwen38_b8_seq_cr_cpu": {
+      "planning_ms": 95043.4,
+      "planning_s": 95.04,
+      "api_usd": 0.0,
+      "note": "Apples-to-apples CommonRoad CPU dry-run (15s ep) + 1x H200 sequential Qwen3.8 OaP B=8"
+    },
+    "oap_gpt61_sol_b8_api_cr_cpu": {
+      "planning_ms": 201575.5,
+      "planning_s": 201.58,
+      "note": "External OpenAI API wall time + CommonRoad CPU dry-run (not H200 LLM inference)"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "barn_oap_gpt61_sol": {
+    "n_calls": 111,
+    "total_usd": 1.8445,
+    "n_tasks": 30,
+    "by_call_type": {
+      "draft": {
+        "n": 30,
+        "mean_s": 17.56,
+        "p50_s": 16.53,
+        "p90_s": 28.7
+      },
+      "review": {
+        "n": 30,
+        "mean_s": 22.36,
+        "p50_s": 21.49,
+        "p90_s": 28.0
+      },
+      "feedback": {
+        "n": 51,
+        "mean_s": 19.3,
+        "p50_s": 19.13,
+        "p90_s": 26.67
+      }
+    },
+    "all_calls": {
+      "n": 111,
+      "mean_s": 19.66,
+      "p50_s": 19.64,
+      "p90_s": 26.67
+    }
+  },
+  "commonroad_oap_gpt61_sol": {
+    "n_calls": 7,
+    "n_tasks": 2,
+    "all_calls": {
+      "n": 7,
+      "mean_s": 20.13,
+      "p50_s": 18.98,
+      "p90_s": 27.71
+    }
+  }
+}
