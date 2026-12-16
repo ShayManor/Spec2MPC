@@ -1,0 +1,72 @@
+# SmolVLA (Hugging Face LeRobot) fine-tuned multi-embodiment VLA baseline configuration
+baseline: finetuned_vla
+variant: "SmolVLA fine-tuned VLA (lerobot, 450M, 20 Hz, 10-step horizon)"
+
+model:
+  family: smolvla
+  pretrained_path: lerobot/smolvla_base
+  vlm_model_name: HuggingFaceTB/SmolVLM2-500M-Video-Instruct
+  chunk_size: 50
+  n_action_steps: 10
+  max_state_dim: 32
+  max_action_dim: 32
+  resize_imgs_with_padding: [512, 512]
+  empty_cameras: 0
+  tokenizer_max_length: 48
+  num_flow_steps: 10
+  num_vlm_layers: 16
+  self_attn_every_n_layers: 2
+  expert_width_multiplier: 0.75
+
+training:
+  steps: 100000
+  batch_size: 64
+  freeze_vision_encoder: true
+  train_expert_only: true
+  train_state_proj: true
+  load_vlm_weights: true
+  optimizer_lr: 1.0e-4
+  optimizer_betas: [0.9, 0.95]
+  optimizer_eps: 1.0e-8
+  optimizer_weight_decay: 1.0e-10
+  optimizer_grad_clip_norm: 10.0
+  scheduler_warmup_steps: 1000
+  scheduler_decay_steps: 30000
+  scheduler_decay_lr: 2.5e-6
+  precision: bfloat16
+
+data:
+  repo_id: spec2mpc/smolvla_v2_r0
+  camera_key: observation.images.base
+  state_key: observation.state
+  action_key: action
+  policy_rate_hz: 20.0
+  image_size_px: 224
+  std_floor: 1.0e-3
+  prompt_format: "<family> <name>: <command>"
+
+holdout:
+  check_holdout: true
+  forbidden_embodiments:
+    - spot
+    - ur5e
+    - omni
+  forbid_noncommercial:
+    - locomujoco
+    - scenarionet
+  forbid_mt10: true
+
+evaluation:
+  eval_seeds: [0, 1, 2, 3, 4]
+  plan_seeds: [100, 101]
+  remote_timeout_s: 60.0
+
+compute:
+  preferred_order:
+    - colab_gpu
+    - scholar_slurm
+  slurm:
+    account: scholar
+    partition: gpu
+    gpus: 1
+    time_limit: "06:00:00"

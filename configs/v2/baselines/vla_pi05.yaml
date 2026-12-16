@@ -1,0 +1,61 @@
+# pi0.5 (openpi) LoRA fine-tuned multi-embodiment VLA baseline configuration
+baseline: finetuned_vla
+variant: "pi0.5 LoRA fine-tuned VLA (openpi, 20 Hz, 10-step horizon)"
+
+model:
+  family: pi05
+  base_checkpoint: gs://openpi-assets/checkpoints/pi05_base/params
+  paligemma_variant: gemma_2b_lora
+  action_expert_variant: gemma_300m_lora
+  action_dim: 32
+  state_dim: 32
+  action_horizon: 10
+  flow_matching_steps: 10
+  discrete_state_input: false
+
+training:
+  steps: 5000
+  batch_size: 32
+  peak_lr: 5.0e-5
+  decay_lr: 5.0e-6
+  warmup_steps: 500
+  save_interval: 1000
+  ema_decay: null
+  precision: bfloat16
+
+data:
+  repo_id: spec2mpc/vla_v2_r0
+  policy_rate_hz: 20.0
+  image_size_px: 224
+  std_floor: 1.0e-3
+  prompt_format: "<family> <name>: <command>"
+  hf_sync_repo: ShayManor/Spec2MPC
+  hf_sync_prefix: v2/vla/r0
+
+holdout:
+  check_holdout: true
+  forbidden_embodiments:
+    - spot
+    - ur5e
+    - omni
+  forbid_noncommercial:
+    - locomujoco
+    - scenarionet
+  forbid_mt10: true
+
+evaluation:
+  eval_seeds: [0, 1, 2, 3, 4]
+  plan_seeds: [100, 101]
+  exec_horizon: 5
+  remote_timeout_s: 60.0
+
+compute:
+  preferred_order:
+    - colab_h100
+    - scholar_slurm
+    - modal_h100_fallback
+  slurm:
+    account: scholar
+    partition: gpu
+    gpus: 1
+    time_limit: "04:00:00"
