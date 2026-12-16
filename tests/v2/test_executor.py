@@ -314,8 +314,8 @@ def test_sft_row_target_parses():
     row = to_sft_row({**_rec(), "program": _pick().to_json(), "rationale": "the handle faces +y"})
     tgt = row["messages"][-1]
     assert tgt["role"] == "assistant" and row["images"] == []
-    g = split_output(tgt["content"])
-    assert g.reasoning == "the handle faces +y" and parse_program(g.text) == _pick()
+    # SFT2: one think block, rendered by the chat template from reasoning_content
+    assert tgt["reasoning_content"] == "the handle faces +y" and parse_program(tgt["content"]) == _pick()
 
 
 def test_time_checkpoint_callback(monkeypatch):

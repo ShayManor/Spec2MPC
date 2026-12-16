@@ -74,6 +74,24 @@ def test_scene_get_unknown_raises():
         sc.get("nope")
 
 
+def test_scene_attached_collects_children():
+    # release_check.py: contacts with a target's attached children (drawer_0 -> drawer_0_handle) count as target
+    def e(i, parent=None):
+        return Entity(i, i, "fixture", np.array([0, 0, 0, 1, 0, 0, 0.0]), None, None, parent)
+    sc = Scene([e("drawer_0"), e("drawer_0_handle", "drawer_0"), e("knob", "drawer_0_handle"), e("drawer_1"),
+                e("drawer_1_handle", "drawer_1")], None, 0.0)
+    assert sc.attached("drawer_0") == {"drawer_0", "drawer_0_handle", "knob"}
+    assert sc.attached("drawer_1_handle") == {"drawer_1_handle"}  # parents are not children
+
+
+def test_drawer_card_target_includes_its_handle():
+    import importlib
+    S = importlib.import_module("spec2mpc.oracle.search")
+    from spec2mpc.core import load_json
+    card = S.localize_card(load_json(ROOT / "data/v2/cards/train/open_drawer-neutral-vx300s-975161-s0.json"))
+    assert S.ground_truth_scene(card).attached("drawer_0") == {"drawer_0", "drawer_0_handle"}
+
+
 def test_numpy_equality_and_json_roundtrip():
     sc = _scene()
     assert from_jsonable(json.loads(json.dumps(to_jsonable(sc)))) == sc
@@ -91,7 +109,7 @@ def test_robot_floors_loaded():
         if p.stem in ("quadrotor", "humanoid"):
             need.add("max_tilt_rad")
         assert set(cfg["floors"]) == need, p
-        assert cfg["solver"] == ("kart_mpcc" if p.stem == "kart" else "sampling")
+        assert cfg["solver"] == "sampling"
 
 
 def test_describe_mentions_limits_and_floors():

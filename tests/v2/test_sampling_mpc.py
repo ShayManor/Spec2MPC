@@ -83,6 +83,7 @@ def _arm_setup(robot: RobotSpec, offset, **kw):
     return mpc, plant, scene
 
 
+@pytest.mark.slow  # MJX planning: GPU only (over 3 min per test on CPU)
 def test_arm_reaches_target(panda):
     mpc, plant, scene = _arm_setup(panda, [0.15, 0.2, -0.15], n_samples=24)
     assert abs(np.linalg.norm([0.15, 0.2, -0.15]) - 0.29) < 0.01
@@ -91,6 +92,7 @@ def test_arm_reaches_target(panda):
     assert np.linalg.norm(plant.frame(1) - scene.get("target").pose[:3]) < 0.02
 
 
+@pytest.mark.slow  # MJX planning: GPU only (over 3 min per test on CPU)
 def test_floor_clip(panda):
     # limit(speed, 1.0) on arm (max_speed_frac 0.5): executed joint speed stays under half the joint speed limit
     assert clip_to_floors({"speed": 1.0}, panda)["speed"] == 0.5
@@ -105,6 +107,7 @@ def test_floor_clip(panda):
     assert out["max_joint_speed"] > 0.2 * lim  # the limit binds, the arm is not just standing still
 
 
+@pytest.mark.slow  # MJX planning: GPU only (over 3 min per test on CPU)
 def test_stage_transition_on_until(panda):
     mpc, plant, scene = _arm_setup(panda, [0.0, 0.1, 0.0])
     scene = Scene(scene.entities + [_ent("target2", scene.get("target").pose[:3] + [0, 0, -0.1])], None, 0.0)
@@ -120,6 +123,7 @@ def test_stage_transition_on_until(panda):
     assert seen[0] == 0 and seen[-1] == 1
 
 
+@pytest.mark.slow  # MJX planning: GPU only (over 3 min per test on CPU)
 def test_timeout_reports(panda):
     # unreachable target (5 m away) with until timeout(2.0): ends with timeout at t <= 2.0 + dt
     mpc, plant, scene = _arm_setup(panda, [5.0, 0.0, 0.0])
@@ -129,6 +133,7 @@ def test_timeout_reports(panda):
     assert mpc.t_s - mpc.dt <= 2.0 + mpc.dt
 
 
+@pytest.mark.slow  # MJX planning: GPU only (over 3 min per test on CPU)
 def test_dropped_entity_stops_safely(panda):
     mpc, plant, scene = _arm_setup(panda, [0.2, 0.2, 0.0])
     mpc.set_program(_goto("ee", "target", Term("timeout", [], {"t_s": 100.0})), scene)
@@ -150,6 +155,7 @@ def test_invalid_program_never_moves(panda):
     assert mpc.status == "invalid_reference"
 
 
+@pytest.mark.slow  # MJX planning: GPU only (over 3 min per test on CPU)
 def test_methods_run(panda):
     for method in ("mppi", "cem"):
         mpc, plant, scene = _arm_setup(panda, [0.1, 0.0, 0.0], method=method)
@@ -161,6 +167,36 @@ def test_methods_run(panda):
 
 def test_make_solver_selects_by_family(panda):
     assert isinstance(make_solver(panda, **FAST), SamplingMPC)
+
+
+def test_unlimited_servo_bounds_hold_home_pose():
+    # kinova_gen3 continuous joints have no ctrlrange; their targets must not be clipped to ±1 rad (home has 3.14)
+    robot = _robot("arm", "kinova_gen3")
+    mpc = SamplingMPC(robot, seed=0, **FAST)
+    q = mpc.m.key_qpos[0] if mpc.m.nkey else mpc.m.qpos0
+    servo = np.flatnonzero(mpc._pos_act)
+    assert np.any(~mpc.m.actuator_ctrllimited.astype(bool)[servo])
+    qa = q[mpc.m.jnt_qposadr[mpc.m.actuator_trnid[servo, 0]]]
+    assert np.all((mpc.lo[servo] <= qa) & (qa <= mpc.hi[servo]))
+
+
+def test_legged_pd_targets_within_force_floor():
+    # legged: one control step is one sim step, one plan per planning period, torques inside the force floor
+    robot = _robot("quadruped", "go2")
+    mpc = SamplingMPC(robot, seed=0, **FAST)
+    plant = Plant(mpc)
+    assert mpc.dt == mpc.m.opt.timestep and mpc._psub > 1
+    scene = Scene([_ent("goal", plant.frame(robot.frames.index("base")) + [1.0, 0, 0], "region")], None, 0.0)
+    mpc.set_program(_goto("base", "goal", Term("timeout", [], {"t_s": 100.0})), scene)
+    cap = robot.floors["max_force_frac"] * np.abs(mpc.m.actuator_ctrlrange).max(1)
+    plans = 0
+    for _ in range(2 * mpc._psub):
+        plans += mpc._since == mpc._psub or mpc._nominal is None
+        u = mpc.step(plant.d.qpos.copy(), plant.d.qvel.copy(), scene)
+        assert np.all(np.abs(u) <= cap + 1e-9)
+        plant.d.ctrl[:] = u
+        mujoco.mj_step(plant.m, plant.d)
+    assert plans == 2
 
 
 # ---- SimEnv ----
@@ -182,12 +218,14 @@ def test_env_observe_and_qpos(panda):
     assert q.shape == (env.rm.nq,) and np.all(np.isfinite(q))
     # the scene follows the robot: move the robot, observe again, the ee entity moves
     ee0 = scene.get("ee").pose[:3].copy()
+    env._lat = 0.0  # a teleport, not a stepped history: latency is tested in test_perception_latency.py
     env.d.qpos[env.map.q_c[0]] += 0.5
     mujoco.mj_forward(env.m, env.d)
     assert np.linalg.norm(env.observe().get("ee").pose[:3] - ee0) > 0.05
     assert not np.allclose(env.qpos(), q)
 
 
+@pytest.mark.slow  # MJX planning: GPU only (over 3 min per test on CPU)
 def test_env_run_program_trace_scores(panda):
     env, scene = _tabletop_env(panda)
     obj = next(e for e in scene.entities if e.kind == "object")
@@ -208,6 +246,7 @@ def test_env_run_program_trace_scores(panda):
     assert 0.0 <= s["score"] <= 1.0
 
 
+@pytest.mark.slow  # MJX planning: GPU only (over 3 min per test on CPU)
 def test_env_max_s_bounds_episode(panda):
     env, scene = _tabletop_env(panda)
     obj = next(e for e in scene.entities if e.kind == "object")
@@ -363,8 +402,8 @@ def test_kart_wrapper_matches_v1():
     import torch
     torch.manual_seed(0)
     kart = _robot("kart", "kart")
-    solver = make_solver(kart)
-    assert type(solver).__name__ == "KartMPCC"
+    from spec2mpc.mpc.sampling.kart import KartMPCC
+    solver = KartMPCC(kart)  # kart.yaml selects the sampling MPC; the v1 wrapper stays available
     ref = _kart_lap()
     if not KART_LAP.exists():
         KART_LAP.parent.mkdir(parents=True, exist_ok=True)
@@ -375,3 +414,124 @@ def test_kart_wrapper_matches_v1():
     assert float((got - stored).abs().max()) < 1e-6
     assert float((ref - stored).abs().max()) < 1e-6
 
+
+
+def test_follow_path_moving_along_beats_standing():
+    # contour is distance to the nearest segment and progress is continuous arc length, so driving along a
+    # straight path costs less than standing on a vertex (vertex-snapping made standing still cheaper)
+    from types import SimpleNamespace
+    import jax.numpy as jnp
+    from spec2mpc.mpc.sampling.costs import _follow_path, Ctx
+    pts = np.array([[0.7 * i, 0.0, 0.0] for i in range(15)])
+    scene = SimpleNamespace(get=lambda n: SimpleNamespace(points=pts))
+    cfg = {"weights": {"path_contour": 1.0, "path_progress": 1.0, "path_speed": 0.1}, "vmax": 1.0}
+    c = Ctx(["base"], scene, np.zeros((1, 3)), np.eye(3)[None], cfg, 0.02, [], True, 0.0)
+    t = SimpleNamespace(args=["base", "path"], params={"w_progress": 50.0})
+    fn, refs = _follow_path(t, c)
+    d = [r.dyn(scene) for r in refs[:1]] + [{"vmax": np.asarray(1.0)}]
+    H = 50
+
+    def cost(x):  # x [H+1] positions along the path, y = 0
+        p = np.stack([x, np.zeros(H + 1), np.zeros(H + 1)], -1)[:, None]
+        return float(jnp.sum(fn({"fpos": jnp.asarray(p)}, d)))
+    still = cost(np.full(H + 1, 1.4))
+    moving = cost(1.4 + np.linspace(0.0, 1.0, H + 1))
+    assert moving < still
+
+
+def test_follow_path_progress_in_metres():
+    # the same w_progress pushes equally hard on a 2 m and a 50 m path, and standing still costs nothing on either
+    from types import SimpleNamespace
+    import jax.numpy as jnp
+    from spec2mpc.mpc.sampling.costs import _follow_path, Ctx
+    H, w = 50, 3.0
+    cfg = {"weights": {"path_contour": 1.0, "path_progress": 1.0, "path_speed": 0.1}, "vmax": 1.0}
+
+    def cost(length: float, x0: float, gain: float) -> float:
+        pts = np.stack([np.linspace(0.0, length, 11), np.zeros(11), np.zeros(11)], -1)
+        scene = SimpleNamespace(get=lambda n: SimpleNamespace(points=pts))
+        c = Ctx(["base"], scene, np.zeros((1, 3)), np.eye(3)[None], cfg, 0.02, [], True, 0.0)
+        fn, refs = _follow_path(SimpleNamespace(args=["base", "path"], params={"w_progress": w}), c)
+        x = x0 + np.linspace(0.0, gain, H + 1)
+        p = np.stack([x, np.zeros(H + 1), np.zeros(H + 1)], -1)[:, None]
+        return float(jnp.sum(fn({"fpos": jnp.asarray(p)}, [{}, {"vmax": np.asarray(1.0)}])))
+    for length in (2.0, 50.0):
+        assert abs(cost(length, 0.5, 0.0)) < 1e-3  # contour carries a 1e-6 m norm epsilon per step
+        # per-step reward plus the terminal reward on the horizon's gain: -2 w per metre on any path length
+        assert abs(cost(length, 0.5, 1.0) - (-2.0 * w * 1.0)) < 1e-3
+    assert abs(cost(2.0, 0.5, 1.0) - cost(50.0, 0.5, 1.0)) < 1e-6
+
+
+def test_follow_path_closed_lap_no_wrap_reward():
+    # a lap path ends next to its start: backing 0.3 m off the start onto the last segment must not earn the
+    # lap length in progress (Task 15b: rover2d drove backwards into the barrier for it)
+    from types import SimpleNamespace
+    import jax.numpy as jnp
+    from spec2mpc.mpc.sampling.costs import _follow_path, Ctx
+    a = np.linspace(0.0, 2 * np.pi, 41)[:-1]  # 40 points on a 3 m circle, start at (3, 0), no closing segment
+    pts = np.stack([3.0 * np.cos(a), 3.0 * np.sin(a), np.zeros(40)], -1)
+    scene = SimpleNamespace(get=lambda n: SimpleNamespace(points=pts))
+    cfg = {"weights": {"path_contour": 1.0, "path_progress": 1.0, "path_speed": 0.1}, "vmax": 1.0}
+    c = Ctx(["base"], scene, np.zeros((1, 3)), np.eye(3)[None], cfg, 0.02, [], True, 0.0)
+    fn, refs = _follow_path(SimpleNamespace(args=["base", "path"], params={"w_progress": 4.0}), c)
+    H = 20
+
+    def cost(dy: float) -> float:  # move along y from the start
+        p = np.stack([np.full(H + 1, 3.0), np.linspace(0.0, dy, H + 1), np.zeros(H + 1)], -1)[:, None]
+        return float(jnp.sum(fn({"fpos": jnp.asarray(p)}, [{}, {"vmax": np.asarray(1.0)}])))
+    assert cost(0.3) < cost(0.0) < cost(-0.3)
+
+
+def test_until_reached_uses_the_pose_to_target_with_offsets():
+    # P4 (opt-in, RoboLab bench): "reached" fires when a is within tol_m of b + offsets after min_s, or at t_s;
+    # with a == b the target is the pose at the first call (stage entry)
+    from types import SimpleNamespace
+    from spec2mpc.mpc.sampling.stages import Until
+    frames = SimpleNamespace(names=["ee"], pos=lambda d: d.fpos, mat=lambda d: d.fmat)
+
+    def d(z):
+        return SimpleNamespace(fpos=np.array([[0.5, 0.0, z]]), fmat=np.eye(3)[None])
+    red = Scene([Entity("red", "red", "object", np.r_[0.5, 0.0, 0.03, IDQ], np.full(3, 0.02), None, None)], None, 0.0)
+    u = Until(Term("reached", ["ee", "red"], {"t_s": 3.0, "tol_m": 0.015, "min_s": 0.5, "z_offset_m": 0.12}), frames, [])
+    assert not u.fired(None, d(0.03), red, 1.0)  # at the block itself, not at the z_offset target
+    assert not u.fired(None, d(0.15), red, 0.2)  # at the target before min_s
+    assert u.fired(None, d(0.155), red, 1.0) and u.fired(None, d(0.03), red, 3.0)  # reached; timeout
+    v = Until(Term("reached", ["ee", "ee"], {"t_s": 3.0, "tol_m": 0.015, "z_offset_m": 0.15}), frames, [])
+    assert not v.fired(None, d(0.10), red, 0.0)  # entry at 0.10: the target is 0.25
+    assert not v.fired(None, d(0.20), red, 1.0) and v.fired(None, d(0.245), red, 1.0)
+
+
+def test_until_path_progress_counts_in_order():
+    # Task 27: path_progress fires once the pointer has followed the path, in order, to s_frac of its length; a route
+    # whose end lies next to an early stretch does not fire there, and the progress carries across stages
+    from types import SimpleNamespace
+    from spec2mpc.mpc.sampling.stages import Until
+    pts = np.array([[0.0, 0, 0], [4, 0, 0], [4, 2, 0], [2, 2, 0], [2, 0.3, 0]])  # length 9.7, ends 0.3 m off s = 2
+    route = Entity("route", "route", "path", np.r_[pts[0], IDQ], None, pts, None)
+
+    def scene(xy) -> Scene:
+        return Scene([route, Entity("w", "w", "object", np.r_[xy, 0.0, IDQ], None, None, None)], None, 0.0)
+    frames, prog = SimpleNamespace(names=[]), {}
+    u = Until(Term("path_progress", ["w", "route"], {"s_frac": 0.95, "tol_m": 0.5}), frames, [], prog)
+    for x in np.arange(0.0, 2.05, 0.1):  # the first 2 m, then a jump to the route end
+        assert not u.fired(None, None, scene([x, 0.0]), 0.0)
+    assert not u.fired(None, None, scene(pts[-1, :2]), 0.0)
+    walk = np.concatenate([np.linspace(a, b, 21)[:, :2] for a, b in zip(pts[:-1], pts[1:])])
+    hit = [u.fired(None, None, scene(p), 0.0) for p in walk]
+    assert hit[-1] and not hit[0] and sum(hit) < len(hit) // 10
+    u2 = Until(Term("path_progress", ["w", "route"], {"s_frac": 0.5, "tol_m": 0.5}), frames, [], prog)
+    assert u2.fired(None, None, scene(pts[-1, :2]), 0.0)  # the next stage starts from the progress made
+    u3 = Until(Term("path_progress", ["w", "route"], {"s_frac": 0.5, "tol_m": 0.5}), frames, [], {})
+    assert not u3.fired(None, None, scene([3.0, 1.0]), 0.0)  # 1 m off the route: no progress
+    # a stage entered mid-route (another stage walked the robot there) starts from the route stretch it stands on
+    u4 = Until(Term("path_progress", ["w", "route"], {"s_frac": 0.5, "tol_m": 0.5}), frames, [], {})
+    assert not u4.fired(None, None, scene([3.0, 0.0]), 0.0) and u4.progress[("w", "route")][0] == pytest.approx(3.0)
+    # leaving the route and rejoining it further on: the look-ahead widens with the time spent off the route
+    sc = lambda xy, t: Scene(scene(xy).entities, None, t)  # noqa: E731
+    u5 = Until(Term("path_progress", ["w", "route"], {"s_frac": 0.5, "tol_m": 0.5}), frames, [], {})
+    u5.fired(None, None, sc([1.0, 0.0], 0.0), 0.0)
+    assert not u5.fired(None, None, sc([4.0, 1.5], 0.1), 0.0)  # s = 5.5, 4.5 m past the 1 m window
+    assert u5.fired(None, None, sc([4.0, 1.5], 3.0), 0.0)
+    one = Entity("dot", "dot", "path", np.r_[pts[0], IDQ], None, pts[:1], None)  # a one-point path does not crash
+    u6 = Until(Term("path_progress", ["w", "dot"], {"s_frac": 1.0}), frames, [], {})
+    assert u6.fired(None, None, Scene([one] + scene([0.0, 0.0]).entities[1:], None, 0.0), 0.0)

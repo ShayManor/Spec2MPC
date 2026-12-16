@@ -163,3 +163,12 @@ def test_image_stack_finds_red_mug() -> None:
     assert err < 0.03, err
     assert any(e.kind == "grasp" and e.parent == mugs[0].id for e in s.entities)
     assert s.image is not None and s.image.shape == (H, W, 3)
+
+
+def test_gt_sensor_yaw_turns_the_fov() -> None:
+    # base at x=-0.5 heading +x: the mug (bearing ~0.18 rad) is seen ahead, and lost when the sensor looks to -y
+    ids = lambda p: {e.id for e in _gt(p, 0).entities}
+    narrow = {**PROFILE, "fov_rad": 1.0}
+    assert "red_mug_0" in ids(narrow) and "red_mug_0" in ids({**narrow, "sensor_yaw_rad": 0.0})
+    assert "red_mug_0" not in ids({**narrow, "sensor_yaw_rad": -1.5708})
+    assert "red_mug_0" in ids({**PROFILE, "sensor_yaw_rad": -1.5708})  # full circle: yaw has no effect

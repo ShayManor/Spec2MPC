@@ -99,7 +99,8 @@ def test_goal_coverage_per_family():
 def test_scene_kinds_compile_and_are_seeded():
     fam = {"tabletop": "arm", "shelf": "mobile_manipulator", "kitchen": "arm", "drawer_cabinet": "arm",
            "floor_obstacles": "quadruped", "terrain": "humanoid", "course": "rover2d", "track": "kart",
-           "road": "mobile_base", "airspace": "quadrotor"}
+           "road": "mobile_base", "airspace": "quadrotor", "drawer_cabinet_raised": "arm",
+           "floor_obstacles_dock": "mobile_base", "tabletop_stack": "arm"}
     assert set(fam) == set(SCENE_KINDS)
     for k, f in fam.items():
         x0, s0 = make_scene(k, robot(f), 3)
@@ -137,6 +138,21 @@ def test_cards_not_solved_at_start(cards):
         state = [d for d in c.test.predicates if normalize(d)[0] not in INVARIANTS | {"time_below"}]
         assert state, c.public.task_id
         assert not all(evaluate(state, _static_trace(c))), c.public.task_id
+
+
+def test_manipulation_cards_keep_bystanders_still(cards):
+    # arm and mobile_manipulator cards add one undisturbed predicate over every object the test does not name
+    from spec2mpc.tasks.goals import CFG
+    for c in {(c.public.goal, c.public.family, c.public.scene_seed): c for c in cards}.values():
+        u = [d for d in c.test.predicates if d["pred"] == "undisturbed"]
+        if c.public.family not in ("arm", "mobile_manipulator"):
+            assert not u, c.public.task_id
+            continue
+        named = {a for d in c.test.predicates if d["pred"] != "undisturbed" for a in d["args"]}
+        objs = [e.id for e in build_scene(c.public)[1].entities if e.kind == "object" and e.id not in named]
+        assert [d["args"] for d in u] == ([objs] if objs else []), c.public.task_id
+        assert all(d["tol_m"] == CFG["undisturbed_tol_m"] for d in u)
+        assert all(evaluate(u, _static_trace(c))), c.public.task_id
 
 
 def test_commands_have_no_thresholds(cards):
@@ -182,9 +198,10 @@ def test_save_cards_layout(tmp_path, cards):
     paths = save_cards(sub, tmp_path)
     for p, c in zip(paths, sub):
         assert p == tmp_path / c.split / f"{c.public.task_id}.json"
-        assert load_json(p) == c
-    loaded = {c.public.task_id for k in SPLITS for c in load_split_cards(k, tmp_path)}
-    assert loaded == {c.public.task_id for c in sub}
+        # the file keeps the MJCF path relative to the assets root; load_split_cards resolves it
+        assert not os.path.isabs(load_json(p).public.robot.mjcf_path)
+    loaded = {c.public.task_id: c for k in SPLITS for c in load_split_cards(k, tmp_path)}
+    assert loaded == {c.public.task_id: c for c in sub}
 
 
 def test_no_benchmark_assets():
@@ -329,3 +346,319 @@ def test_draft_commands_live():
     c = make_card("level_carry", robot("arm"), 0, "gentle", "train")
     out = draft_commands(c, 3, rounds=1)
     assert 1 <= len(out) <= 3 and all(not has_threshold(o, c.test) for o in out)
+
+
+def _seg_dist(p: np.ndarray, line: np.ndarray) -> float:
+    # min distance from points [N, 2] to a polyline [M, 2]
+    a, b = line[:-1][None], line[1:][None]
+    t = np.clip(np.sum((p[:, None] - a) * (b - a), -1) / np.maximum(np.sum((b - a) ** 2, -1), 1e-12), 0, 1)
+    return float(np.min(np.linalg.norm(p[:, None] - (a + t[..., None] * (b - a)), axis=-1)))
+
+
+def test_kart_road_on_road_and_finish_inset():
+    # on_road covers the spawn, the parking slot and the whole finish box; finish boxes keep clear of walls
+    from spec2mpc.rubric.v2.predicates import _in_polygon, to_local
+    from spec2mpc.tasks.scenes import LAYOUT
+    r = robot("kart")
+    ins, hl = LAYOUT["kart"]["finish_inset_m"], LAYOUT["kart"]["half_len_m"]
+    for seed in range(4):
+        for goal in ("lane_follow", "park"):
+            c = make_card(goal, r, seed, "neutral", "train")
+            _, s = build_scene(c.public)
+            poly = np.asarray(next(d for d in c.test.predicates if d["pred"] == "on_road")["poly"])
+            pts = np.r_[[[0.0, 0.0]], s.get("slot_0").points[:, :2], s.get("finish_0").points[:, :2]]
+            assert _in_polygon(pts, poly).all(), (goal, seed)
+            if goal == "park":  # a park scrapes neither the curb nor a cone
+                hit = {d["args"][1] for d in c.test.predicates if d["pred"] == "no_contact"}
+                assert {"road_0_curb"} | {e.id for e in s.entities if e.id.startswith("cone_")} <= hit, seed
+        _, s = build_scene(make_card("drive_lap", r, seed, "neutral", "train").public)
+        f, bar = s.get("finish_0"), s.get("barrier_0")
+        x = to_local(np.c_[f.points[:, :2], np.zeros(4)], bar.pose[None])[:, 0]  # along the track
+        assert np.min(np.abs(x)) - bar.extent[0] >= hl + ins, seed
+        left, right = np.split(s.get("track_0_wall").points[:, :2], 2)
+        # the box is straight and the wall curves: allow 0.1 m of the inset on a bend
+        assert min(_seg_dist(f.points[:, :2], left), _seg_dist(f.points[:, :2], right)) >= ins - 0.1, seed
+        _, s = build_scene(make_card("follow_course", r, seed, "neutral", "train").public)
+        f = s.get("finish_0")
+        assert _seg_dist(f.points[:, :2], s.get("course_0_wall").points[:, :2]) >= ins, seed
+
+
+def test_task26_slide_kept_on(cards):
+    # every slide and push card keeps its object on the table at every step; place and other cards do not get kept_on
+    from spec2mpc.tasks.goals import CFG
+    seen = set()
+    for c in cards:
+        g, ps = c.public.goal, c.test.predicates
+        ko = [d for d in ps if d["pred"] == "kept_on"]
+        if g in ("slide", "push"):
+            obj = next(d["args"][0] for d in ps if d["pred"] == "in_region")
+            assert ko == [{"pred": "kept_on", "args": [obj, "table_0"], "tol_m": CFG["slide_support_tol_m"]}], \
+                c.public.task_id
+        else:
+            assert not ko, c.public.task_id
+        seen.add(g)
+    assert {"slide", "push", "place"} <= seen
+
+
+def test_task26d_nav_obstacle_no_contact(cards):
+    # every go_to, dock, walk_to and carry card fails on robot contact with any obstacle of its scene, in every style;
+    # the careful contact_events graded terms stay
+    from spec2mpc.tasks.goals import _obstacles
+    seen = set()
+    for c in cards:
+        if c.public.goal not in ("go_to", "dock", "walk_to", "carry"):
+            continue
+        _, scene = build_scene(c.public)
+        nc = [d["args"][1] for d in c.test.predicates if d["pred"] == "no_contact" and d["args"][0] == "robot"]
+        assert nc == _obstacles(scene) and nc, c.public.task_id
+        seen.add(c.public.task_id.split("-")[1])
+    assert seen == set(STYLES)
+
+
+def test_task25_rubric_gaps(cards):
+    # drawer/door cards bound the handle speed (careful tightest, fast loosest) and careful and gentle push and slide
+    # cards keep the object upright (other push styles end it upright); every handover ends upright; lane_follow keeps
+    # the base to the right lane
+    from spec2mpc.rubric.v2.predicates import _in_polygon
+    from spec2mpc.tasks.goals import CFG
+    from spec2mpc.tasks.scenes import _offset, layout
+    seen = set()
+    for c in cards:
+        g, st, ps = c.public.goal, c.public.task_id.split("-")[1], c.test.predicates
+        sb = [d for d in ps if d["pred"] == "speed_below"]
+        ku = [d for d in ps if d["pred"] == "kept_upright"]
+        if g in ("open_door", "open_drawer", "close_drawer"):
+            (d,) = sb
+            assert d["args"][0].endswith("_handle") and d["max_mps"] == CFG["part_max_mps"][st] and \
+                d["window_s"] == CFG["part_window_s"], c.public.task_id
+            seen.add(g)
+        else:
+            assert not sb, c.public.task_id
+        if g in ("push", "slide") and st in ("careful", "gentle"):
+            obj = next(d["args"][0] for d in ps if d["pred"] == "in_region")
+            assert [d["args"] for d in ku] == [[obj]] and ku[0]["tol_rad"] == CFG["upright_tol_rad"], c.public.task_id
+            seen.add(g)
+        else:
+            assert not ku, c.public.task_id
+        if g == "push" and st not in ("careful", "gentle"):
+            assert {"pred": "upright", "args": ["box_0"], "tol_rad": CFG["upright_tol_rad"]} in ps, c.public.task_id
+        if g == "handover":
+            obj = next(d["args"][0] for d in ps if d["pred"] == "held")
+            assert {"pred": "upright", "args": [obj], "tol_rad": CFG["upright_tol_rad"]} in ps, c.public.task_id
+            seen.add(g)
+        if g == "lane_follow":
+            _, s = build_scene(c.public)
+            (d,) = [d for d in ps if d["pred"] == "on_road" and d["args"] == ["base", "lane_0"]]
+            poly, lane, lw = np.asarray(d["poly"]), s.get("lane_0").points[:, :2], layout(c.public.robot, "lane_w_m")
+            # in: spawn, finish centre, the lane up to just past the centreline (swing around the cone); out: the
+            # oncoming lane's centreline
+            ins = np.r_[[[0.0, 0.0]], s.get("finish_0").pose[None, :2], _offset(lane, 0.6 * lw, False)[1:-1]]
+            assert _in_polygon(ins, poly).all(), c.public.task_id
+            assert not _in_polygon(_offset(lane, lw, False)[1:-1], poly).any(), c.public.task_id
+            seen.add(g)
+    assert seen == {"open_door", "open_drawer", "close_drawer", "push", "slide", "handover", "lane_follow"}
+    m = CFG["part_max_mps"]
+    assert m["careful"] == min(m.values()) and m["fast"] == max(m.values()) < 0.45
+
+
+def test_task26d_gentle_tip_fails(cards):
+    # Task 26d-gentle: a gentle push or slide that tips the object 37 deg mid-motion fails, even when it ends upright
+    seen = set()
+    for c in cards:
+        g, st = c.public.goal, c.public.task_id.split("-")[1]
+        if g not in ("push", "slide") or st != "gentle":
+            continue
+        ku = [d for d in c.test.predicates if d["pred"] == "kept_upright"]
+        obj = ku[0]["args"][0]
+        tr = _static_trace(c)
+        tr = {k: (np.r_[v[:1], v] if k.startswith(("robot_base_", "entity_pose/", "open_frac/")) else v)
+              for k, v in tr.items()}
+        tr["t_s"], tr["contacts"] = np.array([0.0, 0.5, 1.0]), [[], [], []]
+        assert all(evaluate(ku, tr)), c.public.task_id
+        a = np.radians(37.0)
+        tr[f"entity_pose/{obj}"] = tr[f"entity_pose/{obj}"].copy()
+        tr[f"entity_pose/{obj}"][1, 3:] = [np.cos(a / 2), np.sin(a / 2), 0.0, 0.0]
+        assert not all(evaluate(ku, tr)), c.public.task_id
+        seen.add(g)
+    assert seen == {"push", "slide"}
+
+
+def test_style_scale_overrides():
+    # calibrated [good, bad] overrides replace the nominal-derived gentle and energy scales; other families keep them
+    from spec2mpc.tasks.goals import CFG
+    for fam, goal in (("kart", "drive_lap"), ("arm", "reach"), ("mobile_base", "go_to")):
+        f, r = CFG["families"][fam], robot(fam)
+        g = {d["term"]: d for d in make_card(goal, r, 0, "gentle", "train").test.graded}
+        assert [g["accel"]["good"], g["accel"]["bad"]] == pytest.approx(
+            f.get("gentle_a_mps2", [0.3 * f["a_nom_mps2"], f["a_nom_mps2"]]), abs=1e-3)
+        assert [g["jerk"]["good"], g["jerk"]["bad"]] == pytest.approx(
+            f.get("gentle_j_mps3", [0.2 * f["j_nom_mps3"], f["j_nom_mps3"]]), abs=1e-3)
+        (e,) = [d for d in make_card(goal, r, 0, "energy_saving", "train").test.graded if d["term"] == "energy"]
+        eg, eb = f.get("energy_saving_J_per_m", [f["energy_J_per_m"], 4 * f["energy_J_per_m"]])
+        assert e["bad"] / e["good"] == pytest.approx(eb / eg, rel=1e-3)
+    assert "gentle_a_mps2" in CFG["families"]["kart"] and "gentle_a_mps2" not in CFG["families"]["mobile_base"]
+
+
+def test_base_goal_cards_require_rest(cards):
+    # Task 20c: a base that must end in a region or at a pose must be at rest there (stopped at the family's
+    # stop_mps); object regions and arm cards are unchanged; source cards get the same predicate
+    from spec2mpc.tasks.goals import CFG, stop_at_rest
+    for c in cards:
+        ps = c.test.predicates
+        base_goal = any(d["pred"] in ("in_region", "at_pose") and d["args"][:1] == ["base"] for d in ps)
+        st = [d for d in ps if d["pred"] == "stopped"]
+        fam = CFG["families"][c.public.family]
+        assert len(st) == int(base_goal and "stop_mps" in fam), c.public.task_id
+        if st:
+            assert st[0]["args"] == ["base"] and st[0]["max_mps"] == fam["stop_mps"], c.public.task_id
+    assert any(d["pred"] == "stopped" for c in cards if c.public.family == "kart" for d in c.test.predicates)
+    src = [{"pred": "in_region", "args": ["base", "goal"]}, {"pred": "no_contact", "args": ["robot", "floor"]}]
+    assert [d["pred"] for d in stop_at_rest(src, "quadrotor")] == ["in_region", "no_contact", "stopped"]
+    assert stop_at_rest(stop_at_rest(src, "kart"), "kart") == stop_at_rest(src, "kart")
+    assert stop_at_rest([{"pred": "in_region", "args": ["ball", "goal"]}], "humanoid")[-1]["pred"] == "in_region"
+    assert stop_at_rest(src, "arm") == src
+    # Task 21: stand cards hold that rest for stand_hold_s (no window_s), same stop_mps
+    st = stop_at_rest(src, "humanoid", "stand")[-1]
+    assert st["hold_s"] == CFG["stand_hold_s"] == 3.0 and "window_s" not in st and st["max_mps"] == 0.15
+
+
+def test_legged_stop_window_spans_a_stride():
+    # Task 31: legged families judge rest over gait_cycle_s (at least one stride), others keep stop_window_s.
+    # A base swaying 6 cm sideways at the g1 (1.5 Hz) or h1 (1.25 Hz) stride fails a 0.5 s window and passes the
+    # family window; the same sway on top of a 0.2 m/s drift fails both
+    from spec2mpc.rubric.v2.predicates import stopped
+    from spec2mpc.tasks.goals import CFG, stop_at_rest
+    src = [{"pred": "in_region", "args": ["base", "goal"]}]
+    win = {fam: stop_at_rest(src, fam)[-1]["window_s"] for fam in ("humanoid", "quadruped", "kart", "rover2d")}
+    assert win["humanoid"] >= 1 / 1.25 and win["quadruped"] >= 0.67
+    assert win["kart"] == win["rover2d"] == CFG["stop_window_s"] == 0.5
+    w, short = win["humanoid"], {"max_mps": 0.15, "window_s": CFG["stop_window_s"]}
+    for hz in (1.5, 1.25):
+        end = 0.25 + 10 / hz  # the last 0.5 s is centred on a sway extreme-to-extreme crossing: its largest stroke
+        t = np.linspace(0.0, end, round(end / 0.002) + 1)
+        for drift, ok in ((0.0, True), (0.2, False)):
+            base = np.zeros((len(t), 7)); base[:, 3] = 1.0  # [T, 7] xyz + upright wxyz
+            base[:, 0], base[:, 1] = drift * t, 0.06 * np.sin(2 * np.pi * hz * t)
+            tr = {"t_s": t, "entity_pose/base": base}
+            assert not stopped(tr, ["base"], short)[-1], (hz, drift)
+            assert bool(stopped(tr, ["base"], {**short, "window_s": w})[t >= w].all()) == ok, (hz, drift)
+
+
+def test_through_goal_source_cards_do_not_stop():
+    # Task 20c: highway-v0 (lane_follow, "keep going along the motorway") is a through-goal and gets no stop;
+    # the other highway goals end at a destination and do
+    from spec2mpc.tasks import source_available, source_cards
+    if not source_available("highway"):
+        pytest.skip("highway assets not available")
+    src = source_cards(["highway"], n=30)
+    goals = {c.public.goal: any(d["pred"] == "stopped" for d in c.test.predicates) for c in src}
+    assert goals.get("lane_follow") is False and goals.get("drive_to") is True, goals
+
+
+def test_legged_goal_regions_at_base_height():
+    # UNTIL dist_below is 3D: a legged goal region's centre sits at the robot's standing base height, so a robot
+    # standing at the centre is at distance 0; ground robots use the layout base height; others keep floor + 1 m
+    from spec2mpc.tasks.sources._legged import stand_height_m
+    for fam, name, goal, rid in (("quadruped", "go2", "walk_to", "goal_0"), ("humanoid", "g1", "walk_to", "goal_0"),
+                                 ("quadruped", "go2", "follow_course", "finish_0"), ("humanoid", "h1", "climb", "top_0")):
+        r = load_robot(fam, name, 0)
+        _, s = build_scene(make_card(goal, r, 0, "neutral", "train").public)
+        e, h = s.get(rid), stand_height_m(fam, name)
+        floor = s.get("platform_0").pose[2] + s.get("platform_0").extent[2] if rid == "top_0" else 0.0
+        assert e.pose[2] == pytest.approx(floor + h, abs=1e-6), (name, goal)
+        assert e.extent[2] == pytest.approx(1.0)  # half-height unchanged: the base stays inside
+    for fam, goal, rid, z in (("mobile_base", "go_to", "goal_0", 0.1), ("rover2d", "drive_lap", "finish_0", 0.1),
+                              ("kart", "lane_follow", "finish_0", 0.16), ("kart", "park", "slot_0", 0.16),
+                              ("mobile_manipulator", "go_to", "goal_0", 0.1)):
+        _, s = build_scene(make_card(goal, robot(fam), 0, "neutral", "train").public)
+        assert s.get(rid).pose[2] == pytest.approx(z), (fam, goal)
+
+
+def test_manipulation_scenes_clear_of_robot_at_start():
+    # Task 19: no robot contact with a scattered object or placed fixture at the start pose (iiwa14's wrist and
+    # sawyer's hang over the table); furniture the robot is built against is out of scope
+    from types import SimpleNamespace
+    from spec2mpc.mpc.sampling.env import MjSimEnv
+    for f in ("arm", "mobile_manipulator"):
+        for i, name in enumerate(list_robots(f)):
+            r = robot(f, i)
+            for kind in ("tabletop", "shelf", "kitchen"):
+                for seed in (0, 1):
+                    env = MjSimEnv(r, kind)
+                    env.mpc = SimpleNamespace(dt=0.02)  # reset_world reads only the planner's dt
+                    env.reset_world(*make_scene(kind, r, seed), seed)
+                    hits = set()
+                    for c in env.d.contact[:env.d.ncon]:
+                        a, b = sorted(env._entity_of_geom(int(g)) for g in (c.geom1, c.geom2))
+                        furniture = {"floor", "world", "table_0", "counter_0", "cabinet_0"}
+                        if a.startswith("robot:") != b.startswith("robot:") and not {a, b} & furniture:
+                            hits.add((a, b))
+                    assert not hits, (name, kind, seed, hits)
+
+
+def test_drawer_handle_gap_fits_open_finger():
+    # Task 19: an open panda finger (about 2 cm thick) fits between the drawer face and the handle back
+    from spec2mpc.tasks.scenes import DRAWER_HANDLE_GAP_M
+    for f in ("arm", "mobile_manipulator"):
+        for seed in (0, 1):
+            x, _ = make_scene("drawer_cabinet", robot(f), seed)
+            m = mujoco.MjModel.from_xml_string(x)
+            d = mujoco.MjData(m)
+            mujoco.mj_forward(m, d)
+            for k in (0, 1):
+                face, hd = m.geom(f"drawer_{k}_g2").id, m.geom(f"drawer_{k}_handle_g0").id
+                ax = d.geom_xmat[face].reshape(3, 3)[:, 0]  # the drawer's x axis (stretch layouts are turned, T29)
+                gap = (d.geom_xpos[face] - d.geom_xpos[hd]) @ ax - m.geom_size[face, 0] - m.geom_size[hd, 0]
+                assert gap >= DRAWER_HANDLE_GAP_M - 1e-9 >= 0.04 - 1e-9, (f, seed, k, gap)
+
+
+def test_task35_careful_speed_and_gentle_peak():
+    # Task 35: a careful run at full speed scores 0 on the careful speed term (peak window-smoothed speed of the
+    # subject on [1, 2] v_nom); a gentle 70 s lap that cruises smoothly but surges for 1 s at the finish scores 0 on
+    # accel (peak, gentle_pct 100), where the old p95 measure graded it 1
+    from spec2mpc.rubric.v2.graded import GRADED
+    from spec2mpc.tasks.goals import CFG
+    r = robot("rover2d")
+    vn = CFG["families"]["rover2d"]["v_nom_mps"]
+    t = np.arange(0.0, 70.0, 0.02)
+
+    def trace(v):  # base moving along x at speed v(t), m/s
+        base = np.zeros((len(t), 7)); base[:, 3] = 1.0  # [T, 7] xyz + upright wxyz
+        base[:, 0] = np.concatenate([[0.0], np.cumsum(0.5 * (v[1:] + v[:-1]) * np.diff(t))])
+        return {"t_s": t, "entity_pose/base": base}
+
+    def terms(card, tr):
+        return {d["term"]: GRADED[d["term"]](tr, d["args"], d, card.test.predicates)
+                for d in card.test.graded if d["term"] in ("speed", "accel", "jerk")}
+
+    careful = make_card("follow_course", r, 0, "careful", "train")
+    (sp,) = [d for d in careful.test.graded if d["term"] == "speed"]
+    assert sp["args"] == ["base"] and [sp["good"], sp["bad"]] == pytest.approx([vn, 2 * vn])
+    assert terms(careful, trace(np.full_like(t, 2.1 * vn)))["speed"] == 0.0
+    assert terms(careful, trace(np.full_like(t, 0.9 * vn)))["speed"] == 1.0
+    gentle = make_card("drive_lap", r, 0, "gentle", "train")
+    assert all(d.get("pct") == 100.0 for d in gentle.test.graded if d["term"] in ("accel", "jerk"))
+    v = 0.4 + np.clip(np.minimum(t - 68.0, 69.8 - t) / 0.4, 0.0, 1.0)  # +1 m/s in 0.4 s, held 1 s, and back
+    g = terms(gentle, trace(v))
+    assert g["accel"] == 0.0
+    old = {d["term"]: GRADED[d["term"]](trace(v), d["args"], {**d, "pct": 95.0}, [])
+           for d in gentle.test.graded if d["term"] in ("accel", "jerk")}
+    assert old == {"accel": 1.0, "jerk": 1.0}
+
+
+def test_c2_composed_style_is_conjunction():
+    # C2: a composed style "a+b" keeps the predicates (handle speed bound: the stricter part), grades the goal terms
+    # plus both parts' style terms unchanged, and states one phrase of each part
+    r = robot("arm")
+    for goal in ("reach", "open_drawer"):
+        a, b = (make_card(goal, r, 0, s, "train") for s in ("gentle", "careful"))
+        c = make_card(goal, r, 0, "gentle+careful", "train")
+        sa = [d for d in a.test.graded if d not in b.test.graded]
+        sb = [d for d in b.test.graded if d not in a.test.graded]
+        shared = [d for d in a.test.graded if d in b.test.graded]
+        assert c.test.graded == shared + sa + sb
+        assert c.test.predicates == b.test.predicates  # careful has the stricter (or the same) handle bound
+        assert any(p in c.public.command for p in STYLES["gentle"]) and " and " in c.public.command
+        assert c.public.task_id.split("-")[1] == "gentle+careful"
+    with pytest.raises(ValueError):
+        make_card("reach", r, 0, "gentle+bogus", "train")

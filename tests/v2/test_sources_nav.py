@@ -116,6 +116,16 @@ def test_playground_skips_untranslatable():
 
 
 @requires_commonroad
+def test_commonroad_start_overlap_skipped(monkeypatch):
+    n = commonroad.coverage()["translated"]
+    kept = [c.public.task_id for c in commonroad.cards(n, 0)]
+    monkeypatch.setattr(commonroad, "START_OVERLAP", set())
+    full = [c.public.task_id for c in commonroad.cards(n, 0)]
+    assert len(kept) == len(full) - 1 and not any("DEU_test_safe_distance:1/" in t for t in kept)  # T51c: degenerate() drops others in both
+    assert kept == [t for t in full if "DEU_test_safe_distance:1/" not in t]  # the others keep ids and robots
+
+
+@requires_commonroad
 def test_commonroad_obstacles_and_trajectories():
     for c in commonroad.cards(15, 0):
         _, sc = commonroad.scene(c)

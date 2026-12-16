@@ -40,7 +40,8 @@ def test_every_family_loads(family, name):
     r = load_robot(family, name, None)
     m = build_model(r)
     assert isinstance(m, mujoco.MjModel)
-    assert r.frames and r.actuators and len(r.actuators) == m.nu
+    # a passive actuator (gain 0: rover2d's lateral grip) is not declared
+    assert r.frames and r.actuators and len(r.actuators) == sum(m.actuator_gainprm[i].any() for i in range(m.nu))
     assert r.floors == load_family_config(family)["floors"]
     for fr in r.frames:
         kind, ref = frame_ref(r, fr)
@@ -97,9 +98,10 @@ def test_describe_mentions_limits(family):
     for k, v in r.limits.items():
         assert f"{k}={v:g}" in text
     # every limited actuator contributes its control range
-    for i in range(m.nu):
+    cmd = [i for i in range(m.nu) if m.actuator_gainprm[i].any()]  # a passive actuator is not declared
+    for i, a in zip(cmd, r.actuators, strict=True):
         if m.actuator_ctrllimited[i]:
-            assert f"{r.actuators[i]}_ctrl_max" in r.limits
+            assert f"{a}_ctrl_max" in r.limits
     full = describe_robot(r)
     assert text in full and "joints:" in full
 
