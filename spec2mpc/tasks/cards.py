@@ -14,9 +14,10 @@ from typing import Iterable
 import numpy as np
 
 from spec2mpc.core import RobotSpec, Scene, TaskCard, TaskPublic, save_json
+from spec2mpc.robots.v2.registry import relative_mjcf_path
 from spec2mpc.tasks.commands import template_command
-from spec2mpc.tasks.goals import CFG, GOALS, STYLES, GoalSpec, assemble
-from spec2mpc.tasks.scenes import make_scene
+from spec2mpc.tasks.goals import CFG, GOALS, STYLES, GoalSpec, assemble, stop_at_rest
+from spec2mpc.tasks.scenes import base_yaw, in_view, make_scene
 
 CARD_ROOT = Path("data/v2/cards")
 SPLITS = ("train", "val", "heldout_goal", "heldout_robot", "heldout_type")
@@ -47,17 +48,41 @@ def make_card(goal: GoalSpec | str, robot: RobotSpec, scene_seed: int, style: st
     goal = GOALS[goal] if isinstance(goal, str) else goal
     if robot.family not in goal.families:
         raise ValueError(f"goal {goal.name} does not apply to family {robot.family}")
-    if style not in goal.styles:
+    if any(s not in goal.styles for s in style.split("+")):
         raise ValueError(f"goal {goal.name} has no style {style!r}")
     _, scene = make_scene(goal.scene_kind(scene_seed), robot, scene_seed)
     tid = task_id(goal.name, style, robot, scene_seed)
     # entity choices depend on (scene, goal) only, so every style of one scene and goal tests the same objects
     built = goal.build(scene, np.random.default_rng([scene_seed, _crc(goal.name)]), robot)
-    test = assemble(goal, built, robot, style, tid)
+    test = assemble(goal, built, robot, style, tid, scene)
     r = np.random.default_rng([scene_seed, _crc(goal.name), _crc(style)])
-    phrases = STYLES[style]
-    command = template_command(goal.templates, built.slots, phrases[int(r.integers(len(phrases)))], r)
+    if "+" in style:  # C2: a composed style joins one phrase of each part
+        phrase = " and ".join(STYLES[s][int(r.integers(len(STYLES[s])))] for s in style.split("+"))
+    else:
+        phrases = STYLES[style]
+        phrase = phrases[int(r.integers(len(phrases)))]
+    command = template_command(goal.templates, built.slots, phrase, r)
     return TaskCard(TaskPublic(tid, robot.family, robot, scene_seed, command, goal.name), test, split, source)
+
+
+def out_of_view(card: TaskCard) -> list[str]:
+    """Entities the test names (and the handles of what it opens) that a manipulator's perception cannot see at
+    reset: outside its fov or range. gen_suite drops such cards, since no program can point at them."""
+    pub = card.public
+    if pub.family not in ("arm", "mobile_manipulator") or card.source != "generated":
+        return []
+    _, scene = build_scene(pub)
+    ents = {e.id: e for e in scene.entities if e.kind in ("object", "fixture")}
+    # what a test only forbids touching (undisturbed, no_contact: Task 26d) needs no pointing at
+    need = [a for d in card.test.predicates if d.get("pred") not in ("undisturbed", "no_contact")
+            for a in d.get("args", []) if a in ents and a != "floor"]
+    need += [f"{d['args'][0]}_handle" for d in card.test.predicates if d.get("pred") == "open_frac"]
+    yaw = base_yaw(pub.robot) if pub.family == "arm" else 0.0
+    # the sensor sits at the card's start (the robot spawns there, Task 15b), else at the origin
+    st = next((e.pose for e in scene.entities if e.id == "start"), None)
+    o = np.zeros(2) if st is None else np.asarray(st[:2], np.float64)
+    yaw += 0.0 if st is None else 2.0 * float(np.arctan2(st[6], st[3]))
+    return sorted({i for i in need if i in ents and not in_view(pub.robot, ents[i].pose[:2] - o, yaw)})
 
 
 def with_command(card: TaskCard, command: str, k: int) -> TaskCard:
@@ -106,7 +131,11 @@ def assign_splits(cards: Iterable[TaskCard], heldout_type: str | None = None) ->
 
 
 SOURCE_MODULES = {"barn": "barn", "commonroad": "commonroad", "playground": "playground", "tracks": "tracks",
-                  "robocasa": "robocasa", "metaworld": "metaworld", "robosuite": "robosuite_tasks"}
+                  "robocasa": "robocasa", "metaworld": "metaworld", "robosuite": "robosuite_tasks",
+                  "locomujoco": "locomujoco", "dmcontrol": "dmcontrol", "playground_legged": "playground_legged",
+                  "bigym": "bigym",
+                  "mjdrones": "mjdrones", "pbdrones": "pbdrones", "guard": "guard", "highway": "highway",
+                  "scenarionet": "scenarionet"}
 
 
 def source_available(name: str) -> bool:
@@ -128,7 +157,10 @@ def source_cards(names: Iterable[str] | None = None, n: int | None = None, seed:
     for s in names:
         mod = importlib.import_module(f"spec2mpc.tasks.sources.{SOURCE_MODULES[s]}")
         out += mod.cards(mod.coverage()["translated"] if n is None else n, seed)
-    return out
+    # Task 20c: a base that must end in a region stops there (goals.stop_at_rest), as on generated cards. Source
+    # lane_follow (highway-v0, survive the episode: "keep going along the motorway") is a through-goal: no stop.
+    return [c if c.public.goal == "lane_follow" else dataclasses.replace(c, test=dataclasses.replace(
+        c.test, predicates=stop_at_rest(list(c.test.predicates), c.public.family, c.public.goal))) for c in out]
 
 
 def save_cards(cards: Iterable[TaskCard], root: Path = CARD_ROOT) -> list[Path]:
@@ -138,6 +170,8 @@ def save_cards(cards: Iterable[TaskCard], root: Path = CARD_ROOT) -> list[Path]:
             raise ValueError(f"unknown split {c.split!r}")
         # source task ids are "<source>/<task>/<seed>"; keep one flat file per card
         p = Path(root) / c.split / f"{c.public.task_id.replace('/', '__')}.json"
-        save_json(c, p)
+        # the robot's MJCF path is stored relative to the assets root (resolve_mjcf_path maps it back at load)
+        rel = dataclasses.replace(c.public.robot, mjcf_path=relative_mjcf_path(c.public.robot.mjcf_path))
+        save_json(dataclasses.replace(c, public=dataclasses.replace(c.public, robot=rel)), p)
         paths.append(p)
     return paths

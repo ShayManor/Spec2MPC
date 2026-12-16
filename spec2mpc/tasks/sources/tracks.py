@@ -20,6 +20,7 @@ import yaml
 from spec2mpc.core import Entity, Scene, TaskCard, TaskPublic
 from spec2mpc.tasks.sources import Translation, pred, write_coverage
 from spec2mpc.tasks.sources import _nav as N
+from spec2mpc.tasks.scenes import WALL_THICK_M
 
 SOURCE = "tracks"
 TUM = N.ASSET_ROOT / "tracks" / "racetrack-database" / "tracks"
@@ -109,8 +110,8 @@ def _kart(pub: TaskPublic) -> tuple[str, Scene, dict]:
     left, right = xy + nrm * wl[:, None], xy - nrm * wr[:, None]
     org = xy[i0].copy()  # recentre on the start
     w = N.World(f"tracks_{task}", floor_half_m=float(np.abs(xy - org).max() + 50))
-    w.wall("wall_left", left[idx] - org)
-    w.wall("wall_right", right[idx] - org)
+    w.wall("wall_left", left[idx] - org, WALL_THICK_M / 2)
+    w.wall("wall_right", right[idx] - org, WALL_THICK_M / 2)
     i1 = (i0 + n_seg) % len(cl)
     yaw0, yaw1 = (float(np.arctan2(tg[i][1], tg[i][0])) for i in (i0, i1))
     fin = N.rect(xy[i1] - org, FINISH_HALF_LEN_M, 0.5 * (wl[i1] + wr[i1]), yaw1)
@@ -118,8 +119,10 @@ def _kart(pub: TaskPublic) -> tuple[str, Scene, dict]:
     rt = np.c_[xy[idx[n_pad:n_pad + n_seg + 1]] - org, np.zeros(n_seg + 1)]
 
     def wall(id: str, pts: np.ndarray) -> Entity:
+        # T36: a scenes.walls() fixture (no extent, vertices in points), so the planner's clearance cost sees it
+        # segment by segment (costs.wall_boxes) and min_clearance measures it as a slab (oracle.batch._wall_clearance)
         p3 = np.c_[pts - org, np.full(len(pts), 0.5)]
-        return Entity(id, id.replace("_", " "), "fixture", N.pose7(p3.mean(0)), np.array([0.1, 0.1, 0.5]), p3, None)
+        return Entity(id, id.replace("_", " "), "fixture", N.pose7(p3.mean(0)), None, p3, None)
 
     ents = [N.start([0, 0, 0], yaw0), N.region("finish", fin, yaw=yaw1), N.path("route", rt),
             wall("wall_left", left[idx]), wall("wall_right", right[idx])]

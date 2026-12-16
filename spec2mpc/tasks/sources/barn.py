@@ -71,13 +71,14 @@ def _build(pub: TaskPublic) -> tuple[str, Scene]:
     i = int(task.split("_")[1])
     cyl = cylinders(i)
     w = N.World(f"barn_{task}", floor_half_m=20.0)
+    ents = [N.start([*START_XY, 0.0], START_YAW), N.region("goal", N.circle(GOAL_XY, GOAL_R_M)),
+            N.path("route", route(i))]
     for k, (x, y) in enumerate(cyl):
         w.geom(f"obstacles:{k}", "cylinder", [CYL_R_M, CYL_HALF_H_M], [x, y, CYL_HALF_H_M])
-    obstacles = Entity("obstacles", "obstacle field", "fixture", N.pose7([*cyl.mean(0), CYL_HALF_H_M]),
-                       np.array([CYL_R_M, CYL_R_M, CYL_HALF_H_M]), np.c_[cyl, np.full(len(cyl), CYL_HALF_H_M)],
-                       None)
-    ents = [N.start([*START_XY, 0.0], START_YAW), N.region("goal", N.circle(GOAL_XY, GOAL_R_M)),
-            N.path("route", route(i)), obstacles]
+        # T34: one entity per cylinder, named as its geom, so the planner gets each cylinder as map geometry;
+        # no_contact(robot, obstacles) matches every "obstacles:k" through the rubric prefix rule
+        ents.append(Entity(f"obstacles:{k}", "obstacle", "fixture", N.pose7([x, y, CYL_HALF_H_M]),
+                           np.array([CYL_R_M, CYL_R_M, CYL_HALF_H_M]), None, None))
     return w.xml(), N.scene_of(ents)
 
 

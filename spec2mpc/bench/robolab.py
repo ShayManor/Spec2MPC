@@ -108,6 +108,27 @@ class RoboLabEnv:
             t_s=self._steps * self.control_dt_s,
         )
 
+    def state(self) -> dict:
+        # per-step plant state for the trace: arm joint positions and targets [7], panda_link8 pose [7] (base frame,
+        # xyz + wxyz; the replica's hand body), the Robotiq finger_joint position, target and drive torque (0 open,
+        # pi/4 closed), and each scene object's position [3] (base frame; trace only, never perceived)
+        from robolab.core.utils.isaaclab_compat import quat_isaaclab_to_wxyz
+
+        robot = self.env.scene["robot"]
+        idx = [robot.data.joint_names.index(j) for j in ARM_JOINTS]
+        b = robot.data.body_names.index("panda_link8")
+        base_pos = _np(robot.data.root_pos_w[0])
+        inv = _np(quat_isaaclab_to_wxyz(robot.data.root_quat_w)[0]) * np.array([1, -1, -1, -1])
+        q = quat_mul(inv, _np(quat_isaaclab_to_wxyz(robot.data.body_quat_w[0])[b]))
+        f = robot.data.joint_names.index("finger_joint")
+        return {"q": _np(robot.data.joint_pos[0])[idx].tolist(),
+                "q_target": _np(robot.data.joint_pos_target[0])[idx].tolist(),
+                "ee": np.r_[quat_rotate(inv, _np(robot.data.body_pos_w[0, b]) - base_pos), q].tolist(),
+                "finger": [float(_np(robot.data.joint_pos[0, f])), float(_np(robot.data.joint_pos_target[0, f])),
+                           float(_np(robot.data.applied_torque[0, f]))],
+                "objects": {k: np.round(quat_rotate(inv, _np(o.data.root_pos_w[0]) - base_pos), 4).tolist()
+                            for k, o in self.env.scene.rigid_objects.items()}}
+
     def reset(self, seed: int) -> BenchObs:
         from robolab.core.environments.runtime import end_episode
 
@@ -174,3 +195,77 @@ class RoboLabAdapter:
         return run_episode(env, executor_url, self.executor_name, env.instruction, bench=BENCH, seed=seed,
                            **self.episode_kw)
 
+
+
+class RoboLabWorker:
+    """Client side of envs/robolab/robolab_worker.py (JSON lines over a local TCP socket)."""
+
+    def __init__(self, port: int, connect_s: float = 900.0):
+        import socket
+        import time
+
+        t0 = time.time()
+        while True:
+            try:
+                self.sock = socket.create_connection(("127.0.0.1", port), timeout=None)
+                break
+            except OSError:
+                if time.time() - t0 > connect_s:
+                    raise
+                time.sleep(2.0)
+        self.f = self.sock.makefile("rw")
+
+    def call(self, cmd: str, **kw: Any) -> dict:
+        import json
+
+        self.f.write(json.dumps({"cmd": cmd, **kw}) + "\n")
+        self.f.flush()
+        line = self.f.readline()
+        if not line:
+            raise RuntimeError("robolab worker closed the connection")
+        rep = json.loads(line)
+        if isinstance(rep, dict) and "error" in rep:
+            raise RuntimeError(f"robolab worker {cmd}: {rep['error']}")
+        return rep
+
+    def close(self) -> None:
+        try:
+            self.call("close")
+        except (RuntimeError, OSError):
+            pass
+        self.sock.close()
+
+
+class RoboLabWorkerEnv:
+    """BenchEnv over one RoboLab task served by a RoboLabWorker; frames are memory-mapped from the worker's .npy."""
+
+    def __init__(self, worker: RoboLabWorker, task: str, robot: RobotSpec, seed: int = 0):
+        meta = worker.call("open", task=task, seed=seed)
+        self.worker, self.robot = worker, robot
+        self.name, self.instruction = meta["name"], meta["instruction"]  # instruction: the goal text
+        self.control_dt_s, self.max_s = float(meta["control_dt_s"]), float(meta["max_s"])
+        self.done = False
+        self.steps: list[dict] = []  # per step: t_s, ctrl sent, Isaac joint state, joint targets, ee pose
+
+    def _obs(self, r: dict) -> BenchObs:
+        depth = None if r.get("depth") is None else np.load(r["depth"], mmap_mode="r")
+        return BenchObs(rgb=np.load(r["rgb"], mmap_mode="r"), depth=depth,
+                        K=None if depth is None else np.asarray(r["K"]),
+                        cam_pose=None if depth is None else np.asarray(r["cam_pose"]),
+                        qpos=np.asarray(r["qpos"]), qvel=np.asarray(r["qvel"]), t_s=float(r["t_s"]))
+
+    def reset(self, seed: int) -> BenchObs:
+        self.done = False
+        r = self.worker.call("reset", seed=seed)
+        self.steps = [{"t_s": r["t_s"], "ctrl": None, **r.get("state", {})}]
+        return self._obs(r)
+
+    def step(self, ctrl: np.ndarray) -> tuple[BenchObs, bool]:
+        r = self.worker.call("step", ctrl=np.asarray(ctrl, dtype=np.float64).tolist())
+        self.done = bool(r["done"])
+        self.steps.append({"t_s": r["t_s"], "ctrl": np.round(np.asarray(ctrl, np.float64), 5).tolist(),
+                           **r.get("state", {})})
+        return self._obs(r), self.done
+
+    def result(self) -> dict:
+        return self.worker.call("result")

@@ -1,0 +1,122 @@
+{
+ "checked": "2026-12-07",
+ "clones": "~/languagespec-ops/taskgen/repos",
+ "repos": [
+  {
+   "name": "GenSim",
+   "repo": "liruiw/GenSim",
+   "stars": 364,
+   "last_push": "2026-08-18",
+   "sim": "PyBullet",
+   "gen_code": true,
+   "smoke": "CPU ok: build-car generated task, scripted oracle 2/2",
+   "tasks": 188
+  },
+  {
+   "name": "GenSim2",
+   "repo": "GenSim2/GenSim2",
+   "stars": 92,
+   "last_push": "2026-05-09",
+   "sim": "SAPIEN 2",
+   "gen_code": true,
+   "smoke": "CPU ok after dep pins: kPAM solver 15/15 on OpenBox, TurnOnFaucet, OpenLaptop",
+   "tasks": 59
+  },
+  {
+   "name": "RoboGen",
+   "repo": "Genesis-Embodied-AI/RoboGen",
+   "stars": 1235,
+   "last_push": "2024-05-31",
+   "sim": "PyBullet + OMPL",
+   "gen_code": true,
+   "smoke": "not run (OMPL build); open OMPL segfault issue",
+   "tasks": 47
+  },
+  {
+   "name": "OMNI-EPIC",
+   "repo": "maxencefaldor/omni-epic",
+   "stars": 86,
+   "last_push": "2024-12-26",
+   "sim": "PyBullet",
+   "gen_code": true,
+   "smoke": "CPU ok: 6/6 generated envs step and return get_success (after fixing a hardcoded /workspace path)",
+   "tasks": 30
+  },
+  {
+   "name": "Eureka",
+   "repo": "eureka-research/Eureka",
+   "stars": 3222,
+   "last_push": "2024-05-03",
+   "sim": "IsaacGym preview",
+   "gen_code": true,
+   "smoke": "not run (GPU only); 40 open issues incl. reproduction failures",
+   "tasks": null
+  },
+  {
+   "name": "Eurekaverse",
+   "repo": "eureka-research/eurekaverse",
+   "stars": 121,
+   "last_push": "2025-05-26",
+   "sim": "IsaacGym preview",
+   "gen_code": true,
+   "smoke": "not run (GPU only)",
+   "tasks": null
+  },
+  {
+   "name": "MimicGen",
+   "repo": "NVlabs/mimicgen",
+   "stars": 679,
+   "last_push": "2026-10-21",
+   "sim": "robosuite/MuJoCo",
+   "gen_code": "demo generation only, needs human source demos",
+   "smoke": "not run",
+   "tasks": null
+  },
+  {
+   "name": "RoboCasa",
+   "repo": "robocasa/robocasa",
+   "stars": 1906,
+   "last_push": "2026-12-03",
+   "sim": "robosuite/MuJoCo 3.3",
+   "gen_code": "no LLM task generation; 380 task classes with success checks, procedural kitchens",
+   "smoke": "CPU ok: 374 kitchen envs register; OpenDrawer, PickPlaceCounterToSink, TurnOnSinkFaucet, NavigateKitchen reset and step (PandaOmron, random actions, 6-17 s each); assets 23 GB",
+   "tasks": 380
+  },
+  {
+   "name": "RoboTwin 2.0",
+   "repo": "RoboTwin-Platform/RoboTwin",
+   "stars": 3104,
+   "last_push": "2026-12-01",
+   "sim": "SAPIEN + CuRobo (GPU)",
+   "gen_code": "LLM expert-program generation for its 50 dual-arm tasks",
+   "smoke": "not run (CuRobo needs CUDA); open bugs on invalid grasp annotations",
+   "tasks": 50
+  },
+  {
+   "name": "Text2Reward",
+   "repo": "xlang-ai/text2reward",
+   "stars": 216,
+   "last_push": "2024-12-17",
+   "sim": "ManiSkill2 / MetaWorld",
+   "gen_code": true,
+   "smoke": "not run; open issue: run_oracle.sh crashes",
+   "tasks": null
+  },
+  {
+   "name": "AnyTask",
+   "repo": null,
+   "sim": "IsaacLab",
+   "gen_code": false,
+   "smoke": "no public code (paper arXiv 2512.17853 + project page only)"
+  },
+  {
+   "name": "Holodeck",
+   "repo": "allenai/Holodeck",
+   "stars": 585,
+   "last_push": "2024-08-26",
+   "sim": "AI2-THOR",
+   "gen_code": true,
+   "smoke": "not run; open issue: broken headless ai2thor"
+  }
+ ]
+}

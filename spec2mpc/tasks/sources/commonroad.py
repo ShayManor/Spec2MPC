@@ -16,8 +16,9 @@ from pathlib import Path
 
 import numpy as np
 
-from spec2mpc.core import Entity, Scene, TaskCard, TaskPublic
+from spec2mpc.core import Entity, Scene, TaskCard, TaskPublic, load_family_config
 from spec2mpc.tasks.sources import Translation, pred, write_coverage
+from spec2mpc.tasks.sources import _drive as D
 from spec2mpc.tasks.sources import _nav as N
 
 SOURCE = "commonroad"
@@ -29,6 +30,9 @@ EGO_DUP_M = 0.5  # an obstacle starting this close to the ego start is the ego i
 MAX_HORIZON_S = 600.0  # longest `timeout` a program can express
 KART_VMAX_MPS = 25.0  # top of the v1 kart v_max range; longer routes cannot be driven within the horizon
 FAMILY, MEMBER = "kart", "kart"
+# problems whose ego starts overlapping another road user in the source data (no program can pass them)
+START_OVERLAP = {"DEU_test_safe_distance:1"}  # car_1000 (T27 t=0 audit)
+GOAL_FREE_M = 0.2  # T51c: a goal needs a point this far beyond the kart half width from every road user at the horizon
 
 STYLES = ["Drive to the destination and do not hit any other road user.",
           "Get to the goal area in traffic without a collision.",
@@ -228,6 +232,28 @@ def _route_line(lls: dict, ids: list[str]) -> np.ndarray:
     return np.vstack(segs)
 
 
+def drive_time_s(dist_m: float, speed_frac: float = 1.0) -> float:
+    # shortest time for the kart to cover dist_m from rest and stop: accelerate, cruise at speed_frac of its top
+    # speed, brake (configs/v2/robots/kart.yaml motion)
+    mo = load_family_config(FAMILY)["motion"]
+    v, a = speed_frac * float(mo["top_speed_mps"]), float(mo["accel_mps2"])
+    return float(2 * np.sqrt(dist_m / a) if dist_m <= v * v / a else dist_m / v + v / a)
+
+
+def stop_allowance_s() -> float:
+    # T51: the test also requires the kart at rest in the goal (stopped over goals.yaml stop_window_s), and once a
+    # program ends the episode runs on under the stop control for settle_s (configs/v2/mpc/sampling.yaml)
+    from spec2mpc.mpc.sampling.solver import load_cfg
+    from spec2mpc.tasks.goals import CFG
+    return float(CFG["stop_window_s"]) + float(load_cfg(FAMILY)["env"]["settle_s"])
+
+
+def horizon_s(dist_m: float) -> float:
+    # T51: time a closed-loop kart needs for the route, as for the other road sources (_drive): from rest to rest at
+    # SPEED_FRAC of top speed, times HORIZON_SLACK, plus the stop the test requires
+    return D.HORIZON_SLACK * drive_time_s(dist_m, D.SPEED_FRAC) + stop_allowance_s()
+
+
 def _goal(sc: dict, g: ET.Element) -> tuple[np.ndarray, tuple[float, float] | None, tuple[float, float], list[str]]:
     # (goal polygon [K, 2], orientation interval, time interval in s, goal lanelet ids)
     lls = sc["lanelets"]
@@ -284,9 +310,20 @@ def _problem(bench: str, ppid: str) -> dict:
         rt = np.vstack([rt, poly.mean(0)])  # lead the route into an off-centerline goal
     if N.arclen(rt) > KART_VMAX_MPS * t1:
         raise Skip("route_too_long_for_horizon")
+    # the kart starts from rest (the scenario's initial velocity is dropped): when it cannot drive the route within
+    # the goal time, scenario time (goal time and traffic) is stretched by k so it can (T49), at SPEED_FRAC of its top
+    # speed as on the other road sources (T51)
+    k = max(1.0, drive_time_s(N.arclen(rt), D.SPEED_FRAC) / t1)
+    # and the horizon leaves a closed-loop kart time to drive the route and stop (T51); traffic past t1 * k holds
+    need = horizon_s(N.arclen(rt))
     # the scenario's ego vehicle is sometimes listed as an obstacle too
-    obstacles = [o for o in sc["obstacles"] if np.linalg.norm(o["traj"][0, 1:3] - org) > EGO_DUP_M]
+    obstacles = [o if k == 1.0 else dict(o, traj=o["traj"] * [k, 1.0, 1.0, 1.0]) for o in sc["obstacles"]
+                 if np.linalg.norm(o["traj"][0, 1:3] - org) > EGO_DUP_M]
     dropped = ["road_boundary", "speed_limit"]
+    if k > 1.0:
+        dropped.append(f"goal_time: stretched x{k:.2f} for a start from rest")
+    if need > t1 * k:
+        dropped.append(f"goal_time: horizon {need:.1f} s for a closed-loop drive and stop")
     if t0 > 0:
         dropped.append("goal_time_lower_bound")
     if t1 > t0:
@@ -295,7 +332,8 @@ def _problem(bench: str, ppid: str) -> dict:
         dropped.append("goal_velocity")
     if pp["v0"] > 0.1:
         dropped.append("initial_velocity")
-    return {"org": org, "yaw": pp["yaw"], "goal": poly - org, "ori": ori, "t_end_s": t1, "route": rt - org,
+    t_end = t1 if k == 1.0 and need <= t1 else float(np.ceil(max(t1 * k, need) * 10) / 10)
+    return {"org": org, "yaw": pp["yaw"], "goal": poly - org, "ori": ori, "t_end_s": t_end, "route": rt - org,
             "obstacles": obstacles, "dropped": dropped}
 
 
@@ -364,6 +402,29 @@ def trajectories(card: TaskCard | TaskPublic) -> dict[str, np.ndarray]:
     return out
 
 
+def degenerate(pr: dict) -> str | None:
+    """T51c: why a translated problem makes no label, else None. start_in_goal: the kart starts inside the goal region
+    (passes without moving). goal_occupied: at the horizon end, with traffic replayed and held after its recording,
+    no point of the goal region lies GOAL_FREE_M beyond the kart half width from every road user."""
+    g = pr["goal"]
+    if _inside(np.zeros(2), g):
+        return "start_in_goal"
+    lo, hi = g.min(0), g.max(0)
+    step = max(0.25, float(np.max(hi - lo)) / 200.0)
+    xs, ys = np.meshgrid(np.arange(lo[0], hi[0] + step, step), np.arange(lo[1], hi[1] + step, step))
+    pts = np.c_[xs.ravel(), ys.ravel()]
+    pts = pts[[_inside(q, g) for q in pts]]
+    free = np.ones(len(pts), bool)
+    for o in pr["obstacles"]:
+        tr, t = o["traj"], pr["t_end_s"]
+        c = np.array([np.interp(t, tr[:, 0], tr[:, 1]), np.interp(t, tr[:, 0], tr[:, 2])]) - pr["org"]
+        yaw = float(np.interp(t, tr[:, 0], np.unwrap(tr[:, 3])))
+        R = np.array([[np.cos(yaw), -np.sin(yaw)], [np.sin(yaw), np.cos(yaw)]])
+        gap = np.linalg.norm(np.maximum(np.abs((pts - c) @ R) - o["half"][:2], 0.0), axis=1)
+        free &= gap > D.WIDTH_M[FAMILY] / 2 + GOAL_FREE_M
+    return None if free.any() else "goal_occupied"
+
+
 def _test(pr: dict) -> tuple[list[dict], list[dict], float]:
     preds = [pred("in_region", "base", "goal")]
     if pr["ori"] is not None:
@@ -397,6 +458,9 @@ def cards(n: int, seed: int) -> list[TaskCard]:
         task = names[int(order[j % len(names)])]
         sseed = int(rng.integers(0, 2**31 - 1))
         rb = N.robot(FAMILY, MEMBER, sseed)
+        if task in START_OVERLAP or degenerate(ok[task]):  # T51c: degenerate problems dropped here too
+            N.pick(rng, STYLES)  # same rng draws as a kept card, so every other card keeps its id and robot
+            continue
         preds, graded, horizon = _test(ok[task])
         out.append(N.card(SOURCE, task, sseed, rb, N.pick(rng, STYLES), "drive_to", preds, graded, horizon))
     return out

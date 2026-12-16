@@ -101,7 +101,9 @@ def card_errors(card: TaskCard, entities: list[str], robot_ids: tuple[str, ...] 
     for d in card.test.predicates:
         if d.get("pred") not in PREDICATE_NAMES:
             errs.append(f"unknown_predicate:{d.get('pred')}")
-        errs += [f"unknown_entity:{a}" for a in d.get("args", []) if a not in known]
+        # an arg may name a group of entities "<arg>:<k>" (rubric predicates.match prefix rule, T34 BARN cylinders)
+        errs += [f"unknown_entity:{a}" for a in d.get("args", []) if a not in known
+                 and not any(k.startswith(a + ":") for k in known)]
     if command_leaks(card.public.command, card.test.predicates):
         errs.append("command_threshold")
     return errs

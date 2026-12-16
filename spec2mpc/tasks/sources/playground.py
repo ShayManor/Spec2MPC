@@ -98,7 +98,7 @@ def _build(pub: TaskPublic) -> tuple[str, Scene, dict]:
     if env.terrain == "rough":
         w.assets.append(f'<hfield name="hfield" file="{HFIELD}" size="{" ".join(map(str, HFIELD_SIZE))}"/>')
         floor = '<geom name="floor" type="hfield" hfield="hfield" rgba="0.4 0.35 0.3 1"/>'
-    terrain = Entity("terrain", f"{env.terrain} terrain", "fixture", N.pose7([0, 0, 0]),
+    terrain = Entity("floor", f"{env.terrain} terrain", "fixture", N.pose7([0, 0, 0]),
                      np.array([HFIELD_SIZE[0], HFIELD_SIZE[1], HFIELD_SIZE[2] if env.terrain == "rough" else 0.0]),
                      None, None)
     pts = np.c_[np.linspace([0, 0], goal, 10), np.zeros(10)]

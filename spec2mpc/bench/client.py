@@ -138,6 +138,8 @@ class BenchSimEnv:
         if self.done:
             return self._episode([program], qs, us, "bench_done", t0)
         mpc = self.make_controller(self.bench.robot)
+        if self.n_steps == 0 and hasattr(mpc, "reset_gripper"):  # a new episode forgets the last gripper command
+            mpc.reset_gripper()
         mpc.set_program(program, self.scene)
         n = int(round(self._remaining_s(max_s) / self.bench.control_dt_s))
         status = "timeout"

@@ -1,0 +1,12 @@
+{"ts": 1796670564.7013273, "tag": "arm-0-0", "model": "gpt-6.1-sol", "input": 12468, "output": 1668, "usd": 0.041616, "total_usd": 0.0416, "status": "completed"}
+{"ts": 1796670613.7182, "tag": "arm-1-0", "model": "gpt-6.1-sol", "input": 12526, "output": 2436, "usd": 0.049412, "total_usd": 0.091, "status": "completed"}
+{"ts": 1796670676.1797712, "tag": "arm-2-0", "model": "gpt-6.1-sol", "input": 12520, "output": 2476, "usd": 0.0498, "total_usd": 0.1408, "status": "completed"}
+{"ts": 1796670732.098533, "tag": "arm-3-0", "model": "gpt-6.1-sol", "input": 12591, "output": 2304, "usd": 0.048222, "total_usd": 0.189, "status": "completed"}
+{"ts": 1796670789.2588582, "tag": "arm-4-0", "model": "gpt-6.1-sol", "input": 12596, "output": 2219, "usd": 0.047382, "total_usd": 0.2364, "status": "completed"}
+{"ts": 1796670835.5023124, "tag": "arm-5-0", "model": "gpt-6.1-sol", "input": 12575, "output": 1997, "usd": 0.04512, "total_usd": 0.2816, "status": "completed"}
+{"ts": 1796670894.1541843, "tag": "driving-6-0", "model": "gpt-6.1-sol", "input": 12822, "output": 2422, "usd": 0.049864, "total_usd": 0.3314, "status": "completed"}
+{"ts": 1796670930.0735207, "tag": "driving-7-0", "model": "gpt-6.1-sol", "input": 12679, "output": 1853, "usd": 0.043888, "total_usd": 0.3753, "status": "completed"}
+{"ts": 1796671007.5171053, "tag": "driving-8-0", "model": "gpt-6.1-sol", "input": 12798, "output": 2827, "usd": 0.053866, "total_usd": 0.4292, "status": "completed"}
+{"ts": 1796671070.3300064, "tag": "driving-9-0", "model": "gpt-6.1-sol", "input": 12794, "output": 2803, "usd": 0.053618, "total_usd": 0.4828, "status": "completed"}
+{"ts": 1796671125.781803, "tag": "driving-10-0", "model": "gpt-6.1-sol", "input": 12845, "output": 2641, "usd": 0.0521, "total_usd": 0.5349, "status": "completed"}
+{"ts": 1796671214.0636678, "tag": "driving-11-0", "model": "gpt-6.1-sol", "input": 12870, "output": 3426, "usd": 0.06, "total_usd": 0.5949, "status": "completed"}

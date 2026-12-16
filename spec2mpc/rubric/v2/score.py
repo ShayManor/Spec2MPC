@@ -9,8 +9,10 @@ from spec2mpc.rubric.v2.predicates import evaluate, normalize
 
 
 def score(test: TaskTest, trace: dict[str, np.ndarray]) -> dict:
-    """success: every predicate true at episode end. score: mean of (fraction of predicates true, each graded
-    term in [0, 1]), so 0 <= score <= 1 before penalties; then sum(weight * magnitude) over penalties is subtracted.
+    """success: every predicate true at episode end. score: on success, mean of (1, each graded term in [0, 1]),
+    so 0 <= score <= 1 before penalties; a failed episode scores 0 (graded terms only refine successes); then
+    sum(weight * magnitude) over penalties is subtracted. progress: fraction of predicates true at the end (search
+    tiebreak and shaping; not part of score).
     """
     truth = evaluate(test.predicates, trace)
     per_pred = {f"{i}:{normalize(d)[0]}": v for i, (d, v) in enumerate(zip(test.predicates, truth))}
@@ -24,7 +26,8 @@ def score(test: TaskTest, trace: dict[str, np.ndarray]) -> dict:
             graded[f"{i}:{name}"] = GRADED[name](trace, args, params, test.predicates)
         else:
             raise ValueError(f"unknown graded term {name!r}")
-    parts = ([float(np.mean(truth))] if truth else []) + list(graded.values())
-    s = float(np.mean(parts)) if parts else 0.0
-    return {"success": all(truth), "score": s - sum(pens.values()), "per_predicate": per_pred,
+    progress = float(np.mean(truth)) if truth else 1.0
+    parts = ([progress] if truth else []) + list(graded.values())
+    s = float(np.mean(parts)) if parts and all(truth) else 0.0
+    return {"success": all(truth), "score": s - sum(pens.values()), "progress": progress, "per_predicate": per_pred,
             "graded": graded, "penalties": pens}
