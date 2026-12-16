@@ -15,7 +15,7 @@ base_hold_kv: 0.0         # stop command: wheel motors command -kv * actuator ve
 plan_iterations: 4       # planning model constraint solver iterations (the plant keeps its own)
 plan_ls_iterations: 8
 held_avg_s: 1.0          # pose_to(object, ..), the moved-object form: averaging time of the perceived object and target poses
-clearance_slots: 8       # clearance(.., scene): boxes for perceived objects and fixtures, refilled each replan
+clearance_slots: 32      # clearance(.., scene): boxes for perceived objects and fixtures, refilled each replan
 # orientation-hold variants (relative_pose ee with w_rot > 0, arm-like families)
 hold_lever_ref_m: 0.11   # B (on 2026-11-22: panda 45->54 of 134; xarm7 and ur5e checked on a sample of approved labels): w_rot times min(1, (ref / L)^2), L = last arm joint anchor to ee (m); 0: off
 hold_null_frac: 0.0      # C: this fraction of the random samples moves in the null space of the ee rotation Jacobian
@@ -54,7 +54,7 @@ families:
   mobile_manipulator: {horizon_s: 0.8, base_hold_kv: 0.05}  # T50c, approved 2026-11-09
   mobile_base: {nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 1.5, tilt_rad: 1.0}, footprint_pad: true}
   rover2d: {nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 2.0, tilt_rad: 1.0}, footprint_pad: true}
-  kart: {nominal_limits: {joint_speed_radps: 100.0, base_speed_mps: 25.0, tilt_rad: 1.0}, footprint_pad: true}
+  kart: {nominal_limits: {joint_speed_radps: 100.0, base_speed_mps: 25.0, tilt_rad: 1.0}, footprint_pad: true, base_hold_kv: 2.0}
   quadruped: {horizon_s: 0.5, n_knots: 4, noise_frac: 0.2,
               nominal_limits: {joint_speed_radps: 20.0, base_speed_mps: 1.5, tilt_rad: 0.8},
               pd: {stiffness_rad: 0.5, damping_s: 0.02, noise_rad: 0.1}}

@@ -1507,10 +1507,17 @@ def _eval_cr32_worker(gen_file: Path, out_file: Path, shard: str) -> None:
             r0_res = dict(g_res)
         else:
             hs = list(cands.keys())
-            dr_outs = _run_programs_chunked(run_programs, card.public, [Program.from_json(cands[h][0]) for h in hs], [100] * len(hs), card.test.horizon_s, batcher, cb_pgov, chunk_size=4, replan_every=ep["replan_every"], stall_s=1.0)
+            plan_seeds = (100, 101)
+            dr_progs = [Program.from_json(cands[h][0]) for h in hs for _ in plan_seeds]
+            dr_seeds = [sd for _ in hs for sd in plan_seeds]
+            dr_outs = _run_programs_chunked(run_programs, card.public, dr_progs, dr_seeds, card.test.horizon_s, batcher, cb_pgov, chunk_size=4, replan_every=ep["replan_every"], stall_s=1.0)
             aggs = []
-            for h, dro in zip(hs, dr_outs):
-                agg = aggregate_dr_rollouts([dro.get("pgov", {"empty": True})], floor_m=0.20)
+            for idx_h, h in enumerate(hs):
+                per_s = [
+                    dro.get("pgov", {"empty": True})
+                    for dro in dr_outs[idx_h * len(plan_seeds):(idx_h + 1) * len(plan_seeds)]
+                ]
+                agg = aggregate_dr_rollouts(per_s, floor_m=0.20)
                 agg["cid"], agg["sample_count"] = h, cands[h][1]
                 aggs.append(agg)
             best_c = select_unified_candidate(aggs, command=card.public.command, family="kart")

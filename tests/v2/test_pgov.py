@@ -382,4 +382,44 @@ def test_default_r1_and_unified_verifier_config():
     assert ver["early_exit"] is True
 
 
+def test_cvar_telemetry_and_repair_feedback():
+    import numpy as np
+    from spec2mpc.search import pgov
+
+    # 1. summarize_rollout computes CVaR-20% clearance, low_clr_frac, and goal_inside_tail_frac
+    tr = {
+        "t_s": np.linspace(0.0, 10.0, 20),
+        "min_clearance_m": np.array([0.5] * 16 + [0.05] * 4),
+        "robot_base_pose": np.column_stack([np.linspace(0.0, 5.0, 20), np.zeros((20, 6))]),
+        "entity_pose/base": np.column_stack([np.linspace(0.0, 5.0, 20), np.zeros((20, 6))]),
+    }
+    reg = {"goal": np.array([[4.0, -1.0], [6.0, -1.0], [6.0, 1.0], [4.0, 1.0]])}
+    summ = pgov.summarize_rollout(tr, family="kart", floor_m=0.20, reg_map=reg)
+    assert summ["min_clr"] == 0.05
+    assert summ["cvar20_clr"] == 0.05
+    assert summ["low_clr_frac"] == 0.2
+    assert summ["goal_inside_tail_frac"] == 1.0
+
+    # 2. aggregate_dr_rollouts preserves worst_cvar20_clearance_m & max_low_clr_frac
+    s2 = dict(summ, min_clr=0.12, cvar20_clr=0.18, low_clr_frac=0.1)
+    agg = pgov.aggregate_dr_rollouts([summ, s2], floor_m=0.20)
+    assert agg["worst_cvar20_clearance_m"] == 0.05
+    assert agg["max_low_clr_frac"] == 0.2
+
+    # 3. Failure-typed contrastive feedback produces structured tags with zero rubric leakage
+    c_fail = {
+        "slot": "fail",
+        "family": "kart",
+        "dr_rollouts": 2,
+        "non_support_contacts": ["car_7"],
+        "worst_min_clearance_m": -0.18,
+        "goal_inside_count": 0,
+        "goal_inside_all": False,
+        "max_goal_dist_m": 8.5,
+        "max_end_speed_mps": 4.2,
+    }
+    fb = pgov.format_pgov_repair_feedback({"stages": [1, 2]}, c_fail, {"stages": [1, 2, 3]}, agg, "drive", "kart")
+    assert "CONTACT_COLLISION" in fb and "GOAL_STALL_SHORT" in fb and "CONTRASTIVE_ALT" in fb
+
+
 

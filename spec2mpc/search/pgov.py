@@ -225,7 +225,15 @@ def summarize_rollout(
                     if other not in SUPPORTS and not (family == "quadruped" and other == "payload_0"):
                         contacts.add(other)
 
-    min_clr = float(np.min(mc_full)) if mc_full is not None and len(mc_full) else 1.0
+    if mc_full is not None and len(mc_full):
+        min_clr = float(np.min(mc_full))
+        k_cvar = max(1, int(math.ceil(0.20 * len(mc_full))))
+        cvar20_clr = float(np.mean(np.partition(mc_full, k_cvar - 1)[:k_cvar]))
+        low_clr_frac = float(np.mean(mc_full < floor))
+    else:
+        min_clr = 1.0
+        cvar20_clr = 1.0
+        low_clr_frac = 0.0
     fell = bool(
         bh_full is not None
         and len(bh_full) > 0
@@ -247,6 +255,7 @@ def summarize_rollout(
         p95_v = float(np.percentile(np.linalg.norm(np.diff(P[ee_id], axis=0), axis=1) / dt, 95))
 
     goal_regions: dict[str, dict[str, Any]] = {}
+    goal_inside_tail_frac: float | None = None
     for gname, poly in (reg_map or {}).items():
         if "base" in P:
             ins, d_out, margin = point_in_polygon_margin(P["base"][-1, :2], poly)
@@ -255,6 +264,13 @@ def summarize_rollout(
                 "dist_m": round(d_out, 3),
                 "edge_margin_m": round(margin, 3),
             }
+            if goal_inside_tail_frac is None:
+                n_tail = max(1, int(math.ceil(0.10 * len(P["base"]))))
+                tail_pts = P["base"][-n_tail:, :2]
+                goal_inside_tail_frac = round(
+                    sum(1 for pt in tail_pts if point_in_polygon_margin(pt, poly)[0]) / n_tail,
+                    3,
+                )
 
     routes: dict[str, dict[str, Any]] = {}
     for rname, rpts in (pts_map or {}).items():
@@ -297,10 +313,12 @@ def summarize_rollout(
                     "dz": round(float(P[ee_id][-1, 2] - pos[-1, 2]), 3),
                 }
 
-    return {
+    out_summary = {
         "family": family,
         "sim_time_s": round(float(t_full[-1]), 2),
         "min_clr": round(min_clr, 3),
+        "cvar20_clr": round(cvar20_clr, 3),
+        "low_clr_frac": round(low_clr_frac, 3),
         "clearance_floor_m": floor,
         "below_nominal_margin": min_clr < floor - 1e-3,
         "fell": fell,
@@ -313,6 +331,9 @@ def summarize_rollout(
         "moved": moved,
         "ee_near": ee_near,
     }
+    if goal_inside_tail_frac is not None:
+        out_summary["goal_inside_tail_frac"] = goal_inside_tail_frac
+    return out_summary
 
 
 def aggregate_dr_rollouts(per_seed: list[dict[str, Any]], floor_m: float) -> dict[str, Any]:
@@ -393,6 +414,12 @@ def aggregate_dr_rollouts(per_seed: list[dict[str, Any]], floor_m: float) -> dic
         "ee_near_s0": per_seed[0].get("ee_near", {}),
         "ee_near_worst": ee_worst,
     }
+    cvar_vals = [float(x["cvar20_clr"]) for x in per_seed if x.get("cvar20_clr") is not None]
+    if cvar_vals:
+        out["worst_cvar20_clearance_m"] = round(min(cvar_vals), 3)
+    low_clr_vals = [float(x["low_clr_frac"]) for x in per_seed if x.get("low_clr_frac") is not None]
+    if low_clr_vals:
+        out["max_low_clr_frac"] = round(max(low_clr_vals), 3)
     if fam is not None:
         out["family"] = fam
     return out
@@ -854,3 +881,81 @@ def select_pgov_heuristic(
             int(c.get("sample_count", 0)),
         ),
     )
+
+
+def format_pgov_repair_feedback(
+    best_prog: dict[str, Any] | None,
+    best_outcome: dict[str, Any] | None,
+    alt_prog: dict[str, Any] | None = None,
+    alt_outcome: dict[str, Any] | None = None,
+    command: str = "",
+    family: str | None = None,
+) -> str:
+    """Classify rubric-free physical failure modes and emit structured Reflexion/contrastive repair feedback."""
+    if not best_outcome or best_outcome.get("empty"):
+        return "FAILURE=INVALID_OR_EMPTY_ROLLOUT | Fix: output a valid schema-compliant CostScript matching scene entity IDs."
+
+    fam = family or best_outcome.get("family") or ""
+    is_manip = fam in MANIP_FAMILIES
+    fell = bool(best_outcome.get("fell") or best_outcome.get("fell_count", 0) > 0)
+    contacts = _candidate_contacts(best_outcome)
+    wclr = _candidate_min_clearance(best_outcome)
+    goal = _extract_goal_metrics(best_outcome)
+    has_route, r_prog, r_dev = _extract_route_metrics(best_outcome)
+    end_v = float(best_outcome.get("max_end_speed_mps", best_outcome.get("end_v", 0.0)))
+
+    tags: list[str] = []
+    cues: list[str] = []
+    if fell:
+        tags.append("FALL")
+        cues.append("lower speed limit and tighten smooth/clearance safety weights")
+    if not is_manip and (contacts or (wclr is not None and wclr <= -0.06)):
+        tags.append("CONTACT_COLLISION")
+        cues.append(f"increase clearance(robot, scene) margin_m and reduce speed near obstacles (contacts={contacts}, min_clr={wclr})")
+
+    if is_manip:
+        disp = float(best_outcome.get("min_obj_disp_m", 0.0))
+        d_end = float(best_outcome.get("worst_obj_dist_to_goal_m", best_outcome.get("obj_to_region_d3_m", 0.0)))
+        d_min = float(best_outcome.get("worst_obj_min_dist_to_goal_m", d_end))
+        rebound = max(0.0, d_end - d_min)
+        if disp < 0.03 and "worst_obj_dist_to_goal_m" in best_outcome:
+            tags.append("MANIP_NO_MOTION")
+            cues.append("reach grasp/push pre-pose before closing gripper and ensure d_until > offset magnitude")
+        if rebound > 0.015 or (d_end > 0.025 and "worst_obj_dist_to_goal_m" in best_outcome):
+            tags.append("MANIP_HOLD_REBOUND")
+            cues.append("hold final pose_to(ee, goal) for >= 2.0 s without early gripper release or retraction")
+    else:
+        if goal.get("has_goal") and not goal.get("ins_all"):
+            tags.append("GOAL_STALL_SHORT")
+            cues.append(f"extend follow_path / pose_to pull to goal (remaining_dist={goal.get('max_dist', 0.0):.2f} m)")
+        if goal.get("has_goal") and goal.get("ins_all") and (end_v > 0.60 or float(goal.get("tail", 1.0)) < 0.85):
+            tags.append("OVERSHOOT_HIGH_SPEED")
+            cues.append(f"brake earlier into goal region and extend settle hold (end_v={end_v:.2f} m/s, tail_in={goal.get('tail', 0.0):.2f})")
+        yaw_err = goal.get("yaw_err")
+        if yaw_err is not None and float(yaw_err) > (4.0 if goal.get("exp_hdg") else 12.0):
+            tags.append("HEADING_MISALIGNMENT")
+            cues.append(f"align terminal heading via at_pose / nonzero w_rot (yaw_err={float(yaw_err):.1f} deg)")
+        if has_route and (r_prog < 0.90 or r_dev > 0.85):
+            tags.append("ROUTE_DEVIATION")
+            cues.append(f"stay on route polyline with higher path weight (prog={r_prog:.2f}, p95_dev={r_dev:.2f} m)")
+
+    if not tags:
+        tags.append("TIMEOUT_INCOMPLETE")
+        cues.append("tighten stage transition conditions and increase terminal hold/progress weight")
+
+    n_st = len((best_prog or {}).get("stages", []))
+    parts = [
+        f"FAILURE_MODES={','.join(tags)} (stages={n_st}, min_clr={wclr}, end_v={end_v:.2f} m/s)",
+        "REPAIR_CUES: " + "; ".join(cues),
+    ]
+    if alt_outcome and not alt_outcome.get("empty"):
+        alt_g = _extract_goal_metrics(alt_outcome)
+        alt_clr = _candidate_min_clearance(alt_outcome)
+        alt_st = len((alt_prog or {}).get("stages", []))
+        parts.append(
+            f"CONTRASTIVE_ALT (stages={alt_st}): min_clr={alt_clr}, ins={alt_g.get('ins_frac')}, "
+            f"max_dist={alt_g.get('max_dist')}, end_v={alt_outcome.get('max_end_speed_mps', alt_outcome.get('end_v'))}"
+        )
+    if command:
+        parts.append(f"COMMAND={command}")
+    return " | ".join(parts)
