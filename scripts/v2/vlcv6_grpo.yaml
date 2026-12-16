@@ -1,0 +1,41 @@
+# VLC-v6 Collapse-Proof 8-Stratum Multi-Domain Verifiable Physics-GRPO configuration (Scholar GB10 cluster)
+name: spec2mpc_vlcv6_grpo
+gpu_via_ram: true
+backbone:
+  model_id: Qwen/Qwen3.8-27B
+  revision: 1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
+  arch: qwen3_5
+prompt:
+  docs: true
+  n_examples: 0
+  compact: true
+lora:
+  r: 32
+  alpha: 64
+  dropout: 0.0
+  target_modules: all-linear
+grpo:
+  root: /depot/labi/data/manors_vlc_v6/grpo/run_main
+  prompts: /depot/labi/data/manors_vlc_v6/prompts_10k_v2.jsonl
+  init_adapter: /scratch/scholar/manors/languagespec/vlc_v6/sft5_warm/final
+  manifest: /scratch/scholar/manors/languagespec/vlc_v6/robots/manifest_v6_120.jsonl
+  types_dir: /scratch/scholar/manors/languagespec/vlc_v6/code/data/taskgen/types_v6
+  rounds: 16
+  prompts_per_round: 64
+  num_generations: 8
+  max_new_tokens: 1536
+  temperature: 0.85
+  lr: 1.0e-05
+  kl_beta: 0.06
+  max_grad_norm: 0.5
+  adv_clip: 2.5
+  std_floor: 1.0e-04
+  invalid_reward: -1.0
+  gen_prompts_per_batch: 1
+  n_seeds: 3
+  seed: 42
+  keep_every: 4
+  kl_halt_thresh: 0.15
+  stratum_drop_pp: 0.30
+  stratum_drop_rounds: 3
+  halt_on_tripwire: true

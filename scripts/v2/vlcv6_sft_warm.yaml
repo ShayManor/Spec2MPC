@@ -1,0 +1,30 @@
+name: spec2mpc_vlcv6_sft_warm
+gpu_via_ram: true
+backbone:
+  model_id: Qwen/Qwen3.8-27B
+  revision: 1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
+  fp8_model_id: Qwen/Qwen3.8-27B-FP8
+  fp8_revision: 017b9c7af6b5689d5dd426a76e0bc077eb5ca20a
+  arch: qwen3_5
+prompt:
+  docs: true
+  n_examples: 0
+  compact: true
+lora:
+  r: 32
+  alpha: 64
+  dropout: 0.05
+  target_modules: all-linear
+sft:
+  epochs: 1
+  max_steps: 40
+  lr: 2.0e-5
+  warmup_ratio: 0.10
+  weight_decay: 0.01
+  batch_size: 1
+  grad_accum: 2
+  global_batch_size: 16
+  max_length: 12288
+  eval_steps: 10
+  patience: 10
+  seed: 202606

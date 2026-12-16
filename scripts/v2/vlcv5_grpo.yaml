@@ -1,0 +1,33 @@
+# VLC-v5 Multi-Domain Verifiable Physics-GRPO configuration (Scholar GB10 cluster)
+name: spec2mpc_vlcv5_grpo
+gpu_via_ram: true
+backbone:
+  model_id: Qwen/Qwen3.8-27B
+  revision: 1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
+  arch: qwen3_5
+prompt:
+  docs: true
+  n_examples: 0
+  compact: true
+lora:
+  r: 32
+  alpha: 64
+  dropout: 0.0
+  target_modules: all-linear
+grpo:
+  root: /scratch/scholar/manors/languagespec/vlc_v5/grpo/run_main
+  prompts: /scratch/scholar/manors/languagespec/vlc_v5/grpo/prompts.jsonl
+  init_adapter: /scratch/scholar/manors/languagespec/vlc_v5/sft5/final
+  rounds: 12
+  prompts_per_round: 32
+  num_generations: 8
+  max_new_tokens: 1024
+  temperature: 0.85
+  lr: 1.5e-05
+  kl_beta: 0.02
+  max_grad_norm: 1.0
+  invalid_reward: -1.0
+  gen_prompts_per_batch: 1
+  n_seeds: 3
+  seed: 42
+  keep_every: 6

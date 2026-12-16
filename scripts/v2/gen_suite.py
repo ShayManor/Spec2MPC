@@ -14,6 +14,7 @@ from pathlib import Path
 from spec2mpc.robots.v2 import FAMILIES, list_robots, load_robot
 from spec2mpc.tasks import (CARD_ROOT, SOURCE_MODULES, assign_splits, draft_commands, goals_for, make_card, save_cards,
                             source_cards, with_command)
+from spec2mpc.tasks.cards import out_of_view
 
 
 def main() -> None:
@@ -30,16 +31,24 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
-    cards = []
+    cards, dropped = [], []
     for fam in a.families:
         for name in list_robots(fam):
             for d in range(a.draws):
                 robot = load_robot(fam, name, d)
-                for goal in goals_for(fam):
+                for goal in goals_for(fam, robot):  # no gripper goals for robots without a gripper
                     for i in range(a.seeds):
                         for style in a.styles or goal.styles:
                             if style in goal.styles:
-                                cards.append(make_card(goal, robot, d * 1000 + i, style, "train"))
+                                try:
+                                    c = make_card(goal, robot, d * 1000 + i, style, "train")
+                                except RuntimeError:  # a narrow fov leaves no room to place every object in view
+                                    dropped.append(f"{goal.name}-{style}-{name}-s{d * 1000 + i}")
+                                    continue
+                                if out_of_view(c):  # a named entity the robot cannot see at reset
+                                    dropped.append(c.public.task_id)
+                                else:
+                                    cards.append(c)
     if a.paraphrases:
         extra = []
         for c in cards:
@@ -50,7 +59,7 @@ def main() -> None:
     cards = assign_splits(cards, a.heldout_type)
     counts = Counter(c.split for c in cards)
     srcs = Counter(c.source for c in cards)
-    print(json.dumps({"n": len(cards), "splits": dict(counts),
+    print(json.dumps({"n": len(cards), "dropped_out_of_view": len(dropped), "splits": dict(counts),
                       "families": dict(Counter(c.public.family for c in cards)), "sources": dict(srcs)}, indent=1))
     if not a.dry_run:
         save_cards(cards, a.out)
