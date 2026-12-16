@@ -26,6 +26,7 @@ def menagerie_path() -> Path:
     return Path(env) if env else Path(yaml.safe_load(LOCK_PATH.read_text())["path"])
 
 
+@lru_cache(maxsize=None)
 def _member(family: str, name: str) -> dict:
     for m in load_family_config(family)["members"]:
         if m["name"] == name:
@@ -42,13 +43,68 @@ def _resolve_mjcf(ref: str) -> str:
     raise ValueError(f"unknown mjcf source {ref!r}")
 
 
+def relative_mjcf_path(path: str) -> str:
+    # absolute MJCF path -> path relative to the assets root ("mujoco_menagerie/...") or the repo
+    # ("spec2mpc/robots/v2/models/..."), the form cards store
+    for key in ("mujoco_menagerie/", "spec2mpc/robots/v2/models/"):
+        if key in path:
+            return key + path.split(key, 1)[1]
+    return path
+
+
+def resolve_mjcf_path(path: str) -> str:
+    # stored (relative, or another machine's absolute) MJCF path -> this machine's checkout
+    if "mujoco_menagerie/" in path:
+        return str(menagerie_path() / path.split("mujoco_menagerie/", 1)[1])
+    if "robots/v2/models/" in path:
+        return str(MODELS_DIR / path.split("robots/v2/models/", 1)[1])
+    return path
+
+
 def list_robots(family: str) -> list[str]:
     return [m["name"] for m in load_family_config(family)["members"]]
 
 
 @lru_cache(maxsize=None)
+def _added_sites(path: str) -> tuple:
+    # (name, body, pos) per site a member whose MJCF is this resolved path adds at load (member sites:)
+    real = os.path.realpath(path)
+    return tuple((n, s["body"], tuple(s["pos"])) for fam in FAMILIES for m in load_family_config(fam)["members"]
+                 if os.path.realpath(_resolve_mjcf(m["mjcf"])) == real for n, s in m.get("sites", {}).items())
+
+
+@lru_cache(maxsize=None)
+def _set_gains(path: str) -> tuple:
+    # (actuators, joints) a member whose MJCF is this resolved path sets at load (member actuators: {name: {kp, kv}}
+    # plus an optional control gain, joints: {name: {damping}}), as sorted item tuples
+    real = os.path.realpath(path)
+    ms = [m for fam in FAMILIES for m in load_family_config(fam)["members"]
+          if os.path.realpath(_resolve_mjcf(m["mjcf"])) == real]
+    return (tuple((n, v["kp"], v["kv"], v.get("gain", v["kp"])) for m in ms
+                  for n, v in sorted(m.get("actuators", {}).items())),
+            tuple((n, v["damping"]) for m in ms for n, v in sorted(m.get("joints", {}).items())))
+
+
+def robot_mjspec(mjcf_path: str) -> mujoco.MjSpec:
+    # MjSpec of a stored MJCF path with the member's added sites (the panda TCP) and set gains (the panda servos)
+    path = resolve_mjcf_path(mjcf_path)
+    spec = mujoco.MjSpec.from_file(path)
+    for name, body, pos in _added_sites(path):
+        spec.body(body).add_site(name=name, pos=list(pos))
+    acts, joints = _set_gains(path)
+    for name, kp, kv, gain in acts:  # affine position servo: force = gain ctrl - kp q - kv qdot (gain = kp unless
+        a = spec.actuator(name)       # the control has other units, as the panda gripper's 0 to 255)
+        a.gainprm[0], a.biasprm[1], a.biasprm[2] = gain, -kp, -kv
+    for name, damping in joints:
+        spec.joint(name).damping[0] = damping
+    return spec
+
+
+@lru_cache(maxsize=None)
 def _nominal_model(mjcf_path: str) -> mujoco.MjModel:
-    return mujoco.MjModel.from_xml_path(mjcf_path)
+    if _added_sites(resolve_mjcf_path(mjcf_path)) or any(_set_gains(resolve_mjcf_path(mjcf_path))):
+        return robot_mjspec(mjcf_path).compile()
+    return mujoco.MjModel.from_xml_path(resolve_mjcf_path(mjcf_path))
 
 
 def build_model(robot: RobotSpec) -> mujoco.MjModel:
@@ -62,6 +118,7 @@ def load_robot(family: str, name: str, seed: int | None) -> RobotSpec:
     mjcf_path = _resolve_mjcf(member["mjcf"])
     nominal = _nominal_model(mjcf_path)
     params, perception, runtime = sample_ranges(cfg["ranges"], seed, f"{family}/{name}")
+    perception.update(member.get("perception", {}))  # fixed per-member perception (stretch sensor_yaw_rad)
     params["mass_kg"] = float(nominal.body_mass.sum()) * params["mass_scale"]
     return RobotSpec(family=family, name=name, mjcf_path=mjcf_path, params=params,
                      frames=list(member["frames"]), actuators=actuator_names(nominal),

@@ -13,6 +13,13 @@ MODEL_ID = "google/owlv2-base-patch16-ensemble"
 DEFAULT_LABELS = ["mug", "cup", "bowl", "plate", "bottle", "can", "box", "block", "ball", "fruit",
                   "drawer", "door", "handle", "basket", "tray", "pan", "pot", "book", "tool"]
 MAX_PTS = 1024
+# prefer: a preferred label within PREFER_RATIO of a box's best score names the box (a near tie, e.g. "tray" 0.30 vs
+# "bin" 0.27). Color check: a color phrase names a box only if at least COLOR_MIN of the pixels in the box's central
+# half have that hue (HSV, saturation and value >= COLOR_SV); colors without a hue range are not checked.
+PREFER_RATIO, COLOR_MIN, COLOR_SV = 0.8, 0.15, 0.3
+HUES = {"red": [(0, 15), (340, 360)], "orange": [(15, 40)], "yellow": [(40, 70)], "green": [(70, 170)],
+        "cyan": [(170, 200)], "blue": [(200, 260)], "purple": [(260, 300)], "violet": [(260, 300)],
+        "magenta": [(300, 340)], "pink": [(300, 345)]}
 _CACHE: dict[str, tuple] = {}
 
 
@@ -27,9 +34,29 @@ def _detector(model_id: str) -> tuple:
     return _CACHE[model_id]
 
 
-def detect(rgb: np.ndarray, labels: list[str], threshold: float = 0.15,
-           model_id: str = MODEL_ID) -> list[tuple[str, float, np.ndarray]]:
-    """(label, score, box [4] x0 y0 x1 y1 px) per detection, class-agnostic NMS at IoU 0.5."""
+def color_frac(rgb: np.ndarray, box: np.ndarray, color: str) -> float | None:
+    # fraction of the pixels in the box's central half with the hue of color; None if color has no hue range
+    if color not in HUES:
+        return None
+    x0, y0, x1, y1 = box
+    bw, bh = x1 - x0, y1 - y0
+    c = rgb[int(y0 + 0.25 * bh):int(np.ceil(y1 - 0.25 * bh)), int(x0 + 0.25 * bw):int(np.ceil(x1 - 0.25 * bw))]
+    c = c.reshape(-1, 3).astype(np.float64) / 255.0
+    if not len(c):
+        return 0.0
+    mx, mn = c.max(1), c.min(1)
+    d = np.maximum(mx - mn, 1e-9)
+    r, g, b = c.T
+    h = np.where(mx == r, (g - b) / d % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60.0
+    ok = (mx >= COLOR_SV) & ((mx - mn) / np.maximum(mx, 1e-9) >= COLOR_SV)
+    return float(np.mean(ok & np.any([(h >= a) & (h < z) for a, z in HUES[color]], axis=0)))
+
+
+def detect(rgb: np.ndarray, labels: list[str], threshold: float = 0.15, model_id: str = MODEL_ID,
+           prefer: list[str] | None = None, color_check: bool = False) -> list[tuple[str, float, np.ndarray]]:
+    """(label, score, box [4] x0 y0 x1 y1 px) per detection, class-agnostic NMS at IoU 0.5. prefer and
+    color_check (off by default) as at PREFER_RATIO and COLOR_MIN; a color phrase that fails the check falls back to
+    its noun."""
     import torch
     from PIL import Image
 
@@ -41,7 +68,25 @@ def detect(rgb: np.ndarray, labels: list[str], threshold: float = 0.15,
     S = max(H, W)  # OWLv2 pads to a square, so boxes are in padded-image coordinates
     r = proc.post_process_grounded_object_detection(out, threshold=threshold, target_sizes=[(S, S)],
                                                     text_labels=[labels])[0]
-    dets = sorted(zip(r["text_labels"], r["scores"].tolist(), r["boxes"].cpu().numpy()), key=lambda x: -x[1])
+    probs = torch.sigmoid(out.logits[0])  # [patches, labels]; r holds the patches whose best score > threshold
+    names = list(r["text_labels"])
+    for n, i in enumerate(torch.nonzero(probs.max(-1).values > threshold).squeeze(-1).tolist()):
+        # a more specific query above threshold on the same box ("yellow block" over "block") names it
+        spec = [q for q, lab in enumerate(labels) if lab.endswith(" " + names[n]) and probs[i, q] > threshold]
+        if spec:
+            names[n] = labels[max(spec, key=lambda q: probs[i, q])]
+        pref = [q for q, lab in enumerate(labels) if prefer and lab in prefer and lab != names[n]
+                and probs[i, q] > threshold and probs[i, q] >= PREFER_RATIO * float(probs[i].max())]
+        if pref and names[n] not in (prefer or []):
+            names[n] = labels[max(pref, key=lambda q: probs[i, q])]
+    if color_check:
+        box = r["boxes"].cpu().numpy()
+        for n, lab in enumerate(names):
+            w = lab.split(" ", 1)
+            if len(w) == 2 and (f := color_frac(rgb, np.clip(box[n], 0, [S, S, S, S]), w[0])) is not None \
+                    and f < COLOR_MIN:
+                names[n] = w[1]
+    dets = sorted(zip(names, r["scores"].tolist(), r["boxes"].cpu().numpy()), key=lambda x: -x[1])
     keep: list[tuple[str, float, np.ndarray]] = []
     for lab, sc, b in dets:
         b = np.clip(b, 0, [W, H, W, H])
@@ -115,7 +160,8 @@ def _complete(pts: np.ndarray, cam: np.ndarray) -> tuple[np.ndarray, np.ndarray]
 
 def perceive_images(rgb: np.ndarray, depth: np.ndarray, K: np.ndarray, cam_pose: np.ndarray,
                     labels_hint: list[str] | None, threshold: float = 0.15, n_grasps: int = 8,
-                    model_id: str = MODEL_ID, t_s: float = 0.0) -> Scene:
+                    model_id: str = MODEL_ID, t_s: float = 0.0, prefer: list[str] | None = None,
+                    color_check: bool = False) -> Scene:
     """Scene from one RGB-D view: rgb [H, W, 3] uint8, depth [H, W] m along the optical axis,
     K [3, 3] intrinsics, cam_pose camera to world ([4, 4] or [7], OpenCV axes).
 
@@ -127,7 +173,7 @@ def perceive_images(rgb: np.ndarray, depth: np.ndarray, K: np.ndarray, cam_pose:
     rng = np.random.default_rng(0)
     ents: list[Entity] = []
     counts: dict[str, int] = {}
-    for lab, _, box in detect(rgb, labels, threshold, model_id):
+    for lab, _, box in detect(rgb, labels, threshold, model_id, prefer, color_check):
         pts = _segment(depth, K, T, box)
         if len(pts) < 24:
             continue

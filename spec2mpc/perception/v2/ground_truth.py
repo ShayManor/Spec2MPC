@@ -31,6 +31,15 @@ def _frame_pose(m: mujoco.MjModel, d: mujoco.MjData, name: str) -> np.ndarray | 
     return None
 
 
+def _robot_frame_pose(m: mujoco.MjModel, d: mujoco.MjData, robot: RobotSpec, f: str) -> np.ndarray | None:
+    # canonical frame through the registry (kart "base" is site:base_site), else the frame name itself
+    from spec2mpc.robots.v2 import frame_pose, frame_ref
+    try:
+        return frame_pose(m, d, *frame_ref(robot, f))
+    except (KeyError, OSError):
+        return _frame_pose(m, d, f)
+
+
 class _G:  # geom type ids as plain ints (pybind enums do not compare inside tuples)
     mjGEOM_SPHERE, mjGEOM_ELLIPSOID, mjGEOM_BOX = (int(mujoco.mjtGeom.mjGEOM_SPHERE),
                                                    int(mujoco.mjtGeom.mjGEOM_ELLIPSOID), int(mujoco.mjtGeom.mjGEOM_BOX))
@@ -133,16 +142,19 @@ def perceive_gt(model: mujoco.MjModel, data: mujoco.MjData, robot: RobotSpec, pr
                 rng: np.random.Generator, n_points: int = N_POINTS) -> Scene:
     """Simulator ground truth with noise from the perception profile (v1 rule).
 
-    Profile keys (all optional): range_m, fov_rad (sensed from robot frame "base", else the first frame),
+    Profile keys (all optional): range_m, fov_rad (sensed from robot frame "base", else the first frame, turned
+    by sensor_yaw_rad),
     loc_noise_std_m (per entity), loc_bias_m (one offset per call), rot_noise_std_rad, p_miss.
     Robot frames are proprioceptive and exact. Latency is the caller's job (call on a delayed state).
     """
-    frames = [(f, p) for f in robot.frames if (p := _frame_pose(model, data, f)) is not None]
+    frames = [(f, p) for f in robot.frames if (p := _robot_frame_pose(model, data, robot, f)) is not None]
     ents = _scene_entities(model, data, robot, n_points)
     sensor = dict(frames).get("base", frames[0][1] if frames else np.array([0, 0, 0, 1.0, 0, 0, 0]))
     R_s = np.zeros(9)
     mujoco.mju_quat2Mat(R_s, sensor[3:])
     heading = R_s.reshape(3, 3)[:2, 0]
+    sy = float(profile.get("sensor_yaw_rad", 0.0))  # sensor heading relative to the frame's x axis
+    heading = np.array([np.cos(sy) * heading[0] - np.sin(sy) * heading[1], np.sin(sy) * heading[0] + np.cos(sy) * heading[1]])
 
     u = rng.normal(size=3)
     bias = u / np.linalg.norm(u) * float(profile.get("loc_bias_m", 0.0))

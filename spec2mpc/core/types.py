@@ -57,6 +57,15 @@ class Scene(_NumpyEq):
                 return e
         raise KeyError(id)
 
+    def attached(self, id: str) -> set[str]:
+        # id plus every entity attached to it, directly or through other attached entities (a drawer's handle)
+        out, grew = {id}, True
+        while grew:
+            new = {e.id for e in self.entities if e.parent in out} - out
+            out |= new
+            grew = bool(new)
+        return out
+
 
 # ---- robot ----
 
@@ -84,7 +93,7 @@ class RobotSpec:
             f"actuators: {', '.join(self.actuators) or 'none'}",
             f"limits: {kv(self.limits)}",
             f"safety floors: {kv(self.floors)}",
-            f"params: {kv(self.params)}",
+            f"params: {kv({k: v for k, v in self.params.items() if not k.startswith('table_')})}",  # scene layout keys are not robot facts
             f"runtime: {kv(self.runtime)}",
             f"perception: {kv(self.perception)}",
         ])

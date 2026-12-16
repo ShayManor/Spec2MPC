@@ -6,11 +6,15 @@ from dataclasses import dataclass
 FAMILIES = frozenset({"arm", "mobile_base", "mobile_manipulator", "rover2d", "kart", "quadruped", "humanoid",
                       "quadrotor"})
 ARM_LIKE = frozenset({"arm", "mobile_manipulator"})
+HELD_ROBOTS = frozenset({"panda"})  # robots with approved pose_to(object, target) labels
 LEGGED = frozenset({"quadruped", "humanoid"})
 MOBILE = frozenset({"mobile_base", "mobile_manipulator", "rover2d", "kart"})
 
 # argument kinds:
-#   frame    a robot frame (robot.frames)
+#   frame    a robot frame (robot.frames); pose_to on an ARM_LIKE robot with an "ee" frame also accepts a scene
+#            object here: pose_to(mug_0, plate_0) moves mug_0, held by the gripper and carried by the ee as perceived;
+#            pose_to(mug_0, ee) brings the ee to mug_0 at rest (the grasp); perceived poses are averaged (held_avg_s).
+#            The grammar and the executor prompt offer it on HELD_ROBOTS only
 #   pointer  a scene entity id or a robot frame
 #   path     a scene entity of kind "path"
 #   body     a robot frame, or "robot" for the whole robot
@@ -62,6 +66,7 @@ UNTIL: dict[str, TermSpec] = {
     "gripper_closed": TermSpec([], {}, set(ARM_LIKE)),
     "timeout": TermSpec([], {"t_s": (0.0, 600.0)}, None),
     "at_pose": TermSpec(["pointer", "pointer"], {"tol_m": (0.0, 1.0), "tol_rad": (0.0, 3.2)}, None),
+    "path_progress": TermSpec(["frame", "path"], {"s_frac": (0.0, 1.0), "tol_m": (0.0, 2.0)}, None),
 }
 
 # terms that alone can express "go to a goal"
