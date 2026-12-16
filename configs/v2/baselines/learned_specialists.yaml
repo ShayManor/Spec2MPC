@@ -1,0 +1,126 @@
+# Learned specialist baselines configuration (APPLD, APPLR, TD-MPC2, CommonRoad-RL).
+# Evaluation seeds are strictly disjoint from planning seeds (100, 101).
+
+seeds:
+  eval_seeds: [0, 1, 2, 3, 4]
+  plan_seeds: [100, 101]
+
+upstream:
+  docs_root: docs/papers/learned_specialists
+  applr_repo: docs/papers/learned_specialists/upstream/APPLR
+  tdmpc2_repo: docs/papers/learned_specialists/upstream/tdmpc2
+  commonroad_rl_repo: docs/papers/learned_specialists/upstream/commonroad-rl
+
+specialists:
+  appld:
+    baseline_name: learned_specialist
+    variant_label: "APPLD context-switched DWA (Conv1D classifier with 5-context fallback, 20 Hz)"
+    benchmarks: [barn, omni_barn, spot_barn]
+    checkpoint_path: docs/papers/learned_specialists/upstream/APPLR/jackal_navi_envs/APPLX/APPLD.pickle
+    use_classifier_checkpoint: true
+    context_fallback_5: true
+    mode_filter_window: 5
+    scan_num_beams: 720
+    scan_crop_beams: 640
+    scan_fov_rad: 4.71238898038469  # 270 degrees (1.5 * pi)
+    scan_clip_m: 5.0
+    control_rate_hz: 20.0
+    dwa_sim_time_s: 2.0
+    costmap_resolution_m: 0.025
+    cost_scaling_factor: 5.9367
+    lookahead_m: 1.8
+    max_steps: 2000
+
+  applr:
+    baseline_name: learned_specialist
+    variant_label: "APPLR TD3/SAC DWA parameter policy (3x512 MLP, 721-D scan+goal input, 2.0 s update)"
+    benchmarks: [barn, omni_barn, spot_barn]
+    algorithm: td3  # td3 or sac
+    td3_checkpoint_path: docs/papers/learned_specialists/upstream/APPLR/actor.pth
+    sac_checkpoint_path: docs/papers/learned_specialists/upstream/APPLR/continuous/policy.pth
+    laser_clip_m: 2.0
+    scan_num_beams: 720
+    param_update_interval_s: 2.0
+    control_rate_hz: 20.0
+    dwa_sim_time_s: 2.0
+    costmap_resolution_m: 0.025
+    cost_scaling_factor: 5.9367
+    lookahead_m: 1.8
+    max_steps: 2000
+    training:
+      algorithm: td3
+      actor_lr: 2.0e-4
+      critic_lr: 5.0e-4
+      gamma: 0.95
+      tau: 0.005
+      n_step: 4
+      batch_size: 128
+      buffer_size: 200000
+      hidden_size: 512
+      num_layers: 2
+      total_steps: 5000000
+      train_worlds_count: 250
+      test_worlds_count: 50
+
+  tdmpc2:
+    baseline_name: learned_specialist
+    variant_label: "TD-MPC2 multi-task 80-task 48M world model (horizon=3, iterations=6, samples=512)"
+    benchmarks: [metaworld_mt10]
+    model_preset: mt80_48m  # mt80_48m, mt80_5m, or single_task_5m
+    model_size: 48
+    task_set: mt80
+    checkpoint_path: data/checkpoints/tdmpc2/mt80-48M.pt
+    fallback_5m_checkpoint_path: data/checkpoints/tdmpc2/mt80-5M.pt
+    obs_dim: 39
+    action_dim: 6
+    metaworld_action_dim: 4
+    horizon: 3
+    iterations: 6
+    num_samples: 512
+    num_elites: 64
+    num_pi_trajs: 24
+    min_std: 0.05
+    max_std: 2.0
+    temperature: 0.5
+    simnorm_dim: 8
+    max_steps: 500
+    training:
+      lr: 3.0e-4
+      enc_lr_scale: 0.3
+      batch_size: 1024
+      consistency_coef: 20.0
+      reward_coef: 0.1
+      value_coef: 0.1
+      rho: 0.5
+      tau: 0.01
+      entropy_coef: 1.0e-4
+      grad_clip_norm: 20.0
+      steps: 10000000
+
+  commonroad_rl:
+    baseline_name: learned_specialist
+    variant_label: "CommonRoad-RL PPO driving specialist (20-beam LiDAR + Frenet goal obs, 20 Hz)"
+    benchmarks: [commonroad_kart]
+    algo: ppo2
+    checkpoint_dir: data/checkpoints/commonroad_rl/ppo2_kart
+    model_filename: best_model.zip
+    vecnormalize_filename: vecnormalize.pkl
+    lidar_num_beams: 20
+    lidar_range_m: 60.0
+    control_rate_hz: 20.0
+    max_steps: 600
+    vehicle_model: KS
+    action_type: continuous
+    training:
+      algo: ppo2
+      reward_type: sparse_reward
+      learning_rate: 3.0e-4
+      n_steps: 2048
+      nminibatches: 32
+      noptepochs: 10
+      gamma: 0.99
+      lam: 0.95
+      cliprange: 0.2
+      ent_coef: 0.0
+      total_timesteps: 1500000
+      n_envs: 32
