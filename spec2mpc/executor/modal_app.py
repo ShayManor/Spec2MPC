@@ -34,6 +34,9 @@ SMOKE_EST_USD = 0.25  # CPU container for a few minutes plus the image build
 # Modal image only; never installed locally. trl 1.17.1 supports vllm < 0.33; vllm 0.32.0 pins torch 2.13
 PIP = ["vllm==0.32.0", "trl==1.17.1", "peft==0.21.2", "accelerate==1.15.0", "datasets==5.1.0",
        "jsonschema", "flask", "pyyaml", "pillow", "numpy"]
+# SFT training image only (approved 2026-11-10): fla kernels for the Gated DeltaNet layers, which otherwise run on
+# transformers' PyTorch reference implementation
+TRAIN_PIP = ["flash-linear-attention==0.6.0"]
 
 
 class BudgetExceeded(RuntimeError):
@@ -98,10 +101,13 @@ def _load_cfg(path: str) -> dict:
 if modal is not None:
     app = modal.App(APP_NAME)
     vol = modal.Volume.from_name(VOLUME, create_if_missing=True)
-    image = (modal.Image.debian_slim(python_version="3.11")
-             .pip_install(*PIP)
+    base_image = modal.Image.debian_slim(python_version="3.11").pip_install(*PIP)
+    image = (base_image
              .env({"HF_HOME": f"{VOL_DIR}/hf", "TOKENIZERS_PARALLELISM": "false"})
              .add_local_python_source("spec2mpc"))
+    train_image = (base_image.pip_install(*TRAIN_PIP)
+                   .env({"HF_HOME": f"{VOL_DIR}/hf", "TOKENIZERS_PARALLELISM": "false"})
+                   .add_local_python_source("spec2mpc"))
 
     @app.function(image=image, timeout=900, volumes={VOL_DIR: vol})
     def smoke_remote(model_id: str, revision: str) -> dict:
@@ -122,7 +128,7 @@ if modal is not None:
     def _commit() -> None:
         vol.commit()
 
-    @app.function(image=image, gpu="H100", timeout=6 * 3600, volumes={VOL_DIR: vol})
+    @app.function(image=train_image, gpu="H100", timeout=6 * 3600, volumes={VOL_DIR: vol})
     def sft_remote(cfg: dict) -> str:
         from spec2mpc.executor import sft
 

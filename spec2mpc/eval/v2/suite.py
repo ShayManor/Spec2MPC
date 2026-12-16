@@ -1,6 +1,7 @@
 """Run one executor over one split of the generated suite: one row per (task, seed), scored by the hidden test."""
 from __future__ import annotations
 
+import dataclasses
 import json
 import threading
 import time
@@ -23,8 +24,12 @@ ScoreFn = Callable[..., dict]
 
 
 def load_split_cards(split: str, root: Path = CARD_ROOT) -> list[TaskCard]:
-    # data/v2/cards/<split>/<task_id>.json written by the task generator (Task 5)
-    return [load_json(p) for p in sorted((root / split).glob("*.json"))]
+    # data/v2/cards/<split>/<task_id>.json written by the task generator (Task 5); robot MJCF paths are stored
+    # relative to the assets root and resolved here
+    from spec2mpc.robots.v2.registry import resolve_mjcf_path
+    cards = [load_json(p) for p in sorted((root / split).glob("*.json"))]
+    return [dataclasses.replace(c, public=dataclasses.replace(c.public, robot=dataclasses.replace(
+        c.public.robot, mjcf_path=resolve_mjcf_path(c.public.robot.mjcf_path)))) for c in cards]
 
 
 def _default_run_command() -> RunCommand:

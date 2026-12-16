@@ -348,14 +348,17 @@ class VLLMGenerator:
     """vLLM backend: phase 1 reasoning stopped at </think>, phase 2 the program under guided JSON (xgrammar)."""
 
     def __init__(self, model_id: str, revision: str, max_reasoning_tokens: int = 1024, max_program_tokens: int = 1024,
-                 temperature: float = 0.7, lora_path: str | None = None, seed: int = 0, **llm_kwargs: Any):
+                 temperature: float = 0.7, lora_path: str | None = None, seed: int = 0, think: bool = True,
+                 **llm_kwargs: Any):
+        # think=False (SFT2 adapters): no reasoning phase; the prompt ends in the empty think block the model was
+        # trained on ("<think>\n\n</think>\n\n") and the program follows directly
         from vllm import LLM
 
         self.llm = LLM(model=model_id, revision=revision, seed=seed, enable_lora=lora_path is not None,
                        **llm_kwargs)
         self.tok = self.llm.get_tokenizer()
         self.max_reasoning_tokens, self.max_program_tokens = max_reasoning_tokens, max_program_tokens
-        self.temperature = temperature
+        self.temperature, self.think = temperature, think
         self.lora = None
         if lora_path is not None:
             from vllm.lora.request import LoRARequest
@@ -381,6 +384,12 @@ class VLLMGenerator:
         chat = [{"role": m["role"], "content": [
             {"type": "image_url", "image_url": {"url": _png_data_uri(p["image"])}} if p["type"] == "image"
             else {"type": "text", "text": p["text"]} for p in m["content"]]} for m in messages]
+        if not self.think:
+            text = self.tok.apply_chat_template(chat, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+            out_nt: dict[str, Any] = {"prompt": text}
+            if images:
+                out_nt["multi_modal_data"] = {"image": images if len(images) > 1 else images[0]}
+            return out_nt
         text = self.tok.apply_chat_template(chat, tokenize=False, add_generation_prompt=True)
         text = text if text.rstrip().endswith(THINK_OPEN) else text + THINK_OPEN + "\n"
         out: dict[str, Any] = {"prompt": text}
@@ -392,6 +401,9 @@ class VLLMGenerator:
         from vllm import SamplingParams
 
         p = self._prompt(messages)
+        if not self.think:
+            progs = self.llm.generate([p], self._json_params(schema, n), lora_request=self.lora, use_tqdm=False)
+            return [Generation("", o.text) for o in progs[0].outputs]
         think = self.llm.generate([p], SamplingParams(n=n, temperature=self.temperature, stop=[THINK_CLOSE],
                                                       max_tokens=self.max_reasoning_tokens),
                                   lora_request=self.lora, use_tqdm=False)[0].outputs
@@ -406,7 +418,8 @@ def make_executor(cfg: dict, lora_path: str | None = None) -> VLMExecutor:
     b, d = cfg["backbone"], cfg["decode"]
     if d.get("backend", "vllm") == "vllm":
         gen: Generator = VLLMGenerator(b["model_id"], b["revision"], d["max_reasoning_tokens"],
-                                       d["max_program_tokens"], d["temperature"], lora_path, **cfg.get("vllm", {}))
+                                       d["max_program_tokens"], d["temperature"], lora_path,
+                                       think=d.get("think", True), **cfg.get("vllm", {}))
     else:
         from transformers import AutoModelForCausalLM, AutoTokenizer
 

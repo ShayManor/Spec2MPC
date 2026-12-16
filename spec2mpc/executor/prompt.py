@@ -5,6 +5,7 @@ Only public inputs enter the prompt (command, RobotSpec, Scene, feedback). Task 
 from __future__ import annotations
 
 import json
+import re
 
 import numpy as np
 
@@ -45,13 +46,49 @@ def describe_entity(e: Entity) -> str:
     return s
 
 
-def describe_scene(scene: Scene) -> str:
-    return "\n".join([f"scene entities at t={scene.t_s:.2f} s:"] + [describe_entity(e) for e in scene.entities])
+def _group_key(e: Entity) -> tuple | None:
+    # entities "<name>:<i>" without points that differ only in position share one line in the compact scene
+    m = re.fullmatch(r"(.+):(\d+)", e.id)
+    if m is None or (e.points is not None and len(e.points)):
+        return None
+    return (m.group(1), e.kind, e.label, _f(e.pose[3:]), None if e.extent is None else _f(e.extent), e.parent)
+
+
+def describe_group(es: list[Entity]) -> str:
+    # SFT2 compact form: "- obstacles:<i> [fixture] ... z=0.500; <i> (x, y) for 336 entities: 0 (-0.075, 0.075); ..."
+    e0 = es[0]
+    s = f"- {e0.id.rsplit(':', 1)[0]}:<i> [{e0.kind}] label={e0.label!r} quat={_f(e0.pose[3:])}"
+    if e0.extent is not None:
+        s += f" half_extent={_f(e0.extent)}"
+    if e0.parent is not None:
+        s += f" parent={e0.parent}"
+    zs = {f"{float(e.pose[2]):.3f}" for e in es}
+    flat = len(zs) == 1
+    s += (f" z={zs.pop()}; <i> (x, y)" if flat else "; <i> (x, y, z)") + f" for {len(es)} entities: "
+    return s + "; ".join(f"{e.id.rsplit(':', 1)[1]} {_f(e.pose[:2] if flat else e.pose[:3])}" for e in es)
+
+
+def describe_scene(scene: Scene, compact: bool = False) -> str:
+    if not compact:
+        return "\n".join([f"scene entities at t={scene.t_s:.2f} s:"] + [describe_entity(e) for e in scene.entities])
+    lines, run = [f"scene entities at t={scene.t_s:.2f} s:"], []
+    for e in list(scene.entities) + [None]:  # None flushes the last run
+        if run and (e is None or _group_key(e) is None or _group_key(e) != _group_key(run[0])):
+            lines += [describe_group(run)] if len(run) > 1 else [describe_entity(run[0])]
+            run = []
+        if e is not None:
+            if _group_key(e) is None:
+                lines.append(describe_entity(e))
+            else:
+                run.append(e)
+    return "\n".join(lines)
 
 
 def vocab_doc(robot: RobotSpec | None = None) -> str:
     # vocabulary documentation from Task 1's VOCAB and UNTIL, restricted to the robot's family when given
-    from spec2mpc.program import SYMBOLS, UNTIL, VOCAB
+    from spec2mpc.program import HELD_ROBOTS, SYMBOLS, UNTIL, VOCAB
+
+    held = robot is not None and robot.name in HELD_ROBOTS
 
     def rows(table: dict) -> list[str]:
         out = []
@@ -60,11 +97,18 @@ def vocab_doc(robot: RobotSpec | None = None) -> str:
                 continue
             ps = ", ".join(f"{k} in [{lo:g}, {hi:g}]" for k, (lo, hi) in spec.params.items()) or "none"
             out.append(f"- {name}({', '.join(spec.arg_kinds)}); params: {ps}")
+            if held and name == "pose_to":
+                out.append(f"- {name}(object, pointer); params: {ps}")
         return out
 
     kinds = ["argument kinds: frame = a robot frame; pointer = a scene entity id or robot frame; "
              "path = a scene entity of kind path; body = a robot frame or 'robot'; "
              "cloud = a scene entity id or 'scene'"]
+    if held:
+        kinds += ["object = a scene entity of kind object that the gripper moves (not a part of a fixture): "
+                  "pose_to(object, ee) is the grasp approach, it brings the ee to the object minus the offset; "
+                  "pose_to(object, pointer) with a scene entity as pointer carries the held object to the entity plus "
+                  "the offset"]
     kinds += [f"{k}: {' | '.join(v)}" for k, v in SYMBOLS.items()]
     return "\n".join(["terms:"] + rows(VOCAB) + ["until conditions:"] + rows(UNTIL) + kinds)
 
@@ -107,14 +151,14 @@ def examples_text(n: int = 3) -> str:
 
 
 def build_prompt(command: str, robot: RobotSpec, scene: Scene, feedback: str | None, *,
-                 docs: bool = False, n_examples: int = 0) -> list[dict]:
+                 docs: bool = False, n_examples: int = 0, compact: bool = False) -> list[dict]:
     """Chat messages; the camera image is attached as the first user content part when present."""
     system = SYSTEM
     if docs:
         system += "\n\nvocabulary\n" + vocab_doc(robot)
     if n_examples:
         system += "\n\nexamples\n" + examples_text(n_examples)
-    text = f"{robot.describe()}\n\n{describe_scene(scene)}\n\ncommand: {command}"
+    text = f"{robot.describe()}\n\n{describe_scene(scene, compact)}\n\ncommand: {command}"
     if feedback:
         text += f"\n\nfeedback from execution so far:\n{feedback}"
     user: list[dict] = []

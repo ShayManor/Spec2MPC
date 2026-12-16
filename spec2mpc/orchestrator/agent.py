@@ -47,12 +47,13 @@ class OpenAIAgent:
     """gpt-6.1-sol via the Responses API; returns the next command or DONE."""
 
     def __init__(self, client: Any = None, model: str = MODEL, effort: str = EFFORT,
-                 max_output_tokens: int = 16000):
+                 max_output_tokens: int = 16000, system: str = SYSTEM):
         if client is None:
             from openai import OpenAI
 
             client = OpenAI()
         self.client, self.model, self.effort, self.max_output_tokens = client, model, effort, max_output_tokens
+        self.system = system
 
     def next(self, goal: str, image: np.ndarray | None, history: list[tuple[str, str]]) -> str:
         content: list[dict] = [{"type": "input_text", "text": user_text(goal, history)}]
@@ -60,7 +61,7 @@ class OpenAIAgent:
             content.append({"type": "input_image", "image_url": image_url(image)})
         for _ in range(3):
             r = self.client.responses.create(
-                model=self.model, max_output_tokens=self.max_output_tokens, instructions=SYSTEM,
+                model=self.model, max_output_tokens=self.max_output_tokens, instructions=self.system,
                 input=[{"role": "user", "content": content}], reasoning={"effort": self.effort},
                 text={"format": {"type": "json_schema", "name": "next_command", "schema": output_schema(),
                                  "strict": True}})

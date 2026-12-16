@@ -33,12 +33,21 @@ def oracle_to_sft(oracle_dir: str | Path, publics: list[dict], require_success: 
     out = []
     for rec in publics:
         f = Path(oracle_dir) / f"{rec['task_id']}.json"
+        if not f.exists():  # run_oracle.py writes flat names
+            f = Path(oracle_dir) / f"{rec['task_id'].replace('/', '__')}.json"
         if not f.exists():
             continue
         d = json.loads(f.read_text())
         if require_success and not bool((d.get("best_score") or {}).get("success", False)):
             continue
-        best = d["best"]
+        if d.get("duplicate_of"):  # Task 27: another style of the task kept this program (run_oracle.py distinct)
+            continue
+        # Task 15b: wheeled nav records (oracle.search.NAV_FAMILIES; executor code must not import the oracle) also
+        # need zero obstacle contact steps; a record without the count predates the check
+        if require_success and d.get("family") in ("rover2d", "mobile_base") and \
+                (d.get("best_score") or {}).get("obstacle_contacts", 1) != 0:
+            continue
+        best = d["best"] if "best" in d else d["best_program_json"]
         prog = from_jsonable(best) if "__type__" in best else Program.from_json(best)
         out.append({"command": rec["command"], "robot": rec["robot"], "scene": rec["scene"],
                     "program": prog.to_json(), "rationale": d.get("rationale"), "feedback": None})
@@ -51,18 +60,39 @@ def target_text(program: Program, rationale: str | None) -> str:
 
 
 def to_sft_row(rec: dict, prompt_kwargs: dict | None = None) -> dict:
-    """One record -> {"messages": chat with the assistant target, "images": list of PIL images}."""
+    """One record -> {"messages": chat with the assistant target, "images": list of PIL images}.
+
+    SFT2: the assistant turn carries the program as content and the rationale as reasoning_content, so the Qwen chat
+    template renders exactly one think block (empty without a rationale), matching the no-think generation prompt.
+    """
     msgs = build_prompt(rec["command"], from_jsonable(rec["robot"]), from_jsonable(rec["scene"]),
                         rec.get("feedback"), **(prompt_kwargs or {}))
     images = [p["image"] for m in msgs for p in m["content"] if p["type"] == "image"]
     if images:
         msgs = [{"role": m["role"], "content": [{"type": "image"} if p["type"] == "image" else p
                                                 for p in m["content"]]} for m in msgs]
-        tgt: Any = [{"type": "text", "text": target_text(Program.from_json(rec["program"]), rec.get("rationale"))}]
+        tgt: Any = [{"type": "text", "text": json.dumps(Program.from_json(rec["program"]).to_json())}]
     else:
         msgs = [{"role": m["role"], "content": prompt_text([m])} for m in msgs]
-        tgt = target_text(Program.from_json(rec["program"]), rec.get("rationale"))
-    return {"messages": msgs + [{"role": "assistant", "content": tgt}], "images": images}
+        tgt = json.dumps(Program.from_json(rec["program"]).to_json())
+    return {"messages": msgs + [{"role": "assistant", "content": tgt,
+                                 "reasoning_content": (rec.get("rationale") or "").strip()}], "images": images}
+
+
+def tokenize_row(tok: Any, messages: list[dict]) -> dict:
+    """Text chat -> {"input_ids", "labels"} with the prompt masked (-100); only the completion counts in the loss.
+
+    The prompt is the generation prompt with thinking disabled ("<think>\n\n</think>\n\n"), the form the executor
+    sees at eval when decode.think is false, so the completion is the program JSON and the end-of-turn token."""
+    prompt = tok.apply_chat_template(messages[:-1], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    full = tok.apply_chat_template(messages, tokenize=False, enable_thinking=False)  # no reasoning-effort preamble
+    if not full.startswith(prompt):
+        raise ValueError("chat template renders the prompt differently from the prompt+completion")
+    p_ids = tok(prompt, add_special_tokens=False)["input_ids"]
+    ids = tok(full, add_special_tokens=False)["input_ids"]
+    if ids[: len(p_ids)] != p_ids:
+        raise ValueError("prompt tokens are not a prefix of the prompt+completion tokens")
+    return {"input_ids": ids, "labels": [-100] * len(p_ids) + ids[len(p_ids):]}
 
 
 def filter_kwargs(cls: type, kw: dict) -> dict:
@@ -113,6 +143,13 @@ def load_backbone(cfg: dict) -> tuple[Any, Any]:
     cls = getattr(transformers, "AutoModelForMultimodalLM", None) or transformers.AutoModelForImageTextToText
     model = cls.from_pretrained(b["model_id"], revision=b["revision"], dtype=torch.bfloat16,
                                 attn_implementation=cfg.get("attn_implementation", "sdpa"))
+    if cfg.get("gpu_via_ram"):  # GB10: copying mmap-backed (file page) tensors to the GPU stalls; copy each to RAM first
+        for t in list(model.parameters()) + list(model.buffers()):
+            t.data = t.data.clone().to("cuda")
+        import peft.utils.save_and_load as psl  # adapter loads (init adapter, checkpoint resume) take the same route
+        from safetensors.torch import load_file
+
+        psl.safe_load_file = lambda f, device="cpu": {k: v.clone().to(device) for k, v in load_file(f).items()}
     proc = transformers.AutoProcessor.from_pretrained(b["model_id"], revision=b["revision"])
     return model, proc
 
@@ -132,15 +169,20 @@ def main(cfg: dict, on_save: Callable[[], None] | None = None) -> str:
 
     sc = cfg["sft"]
     rows = [to_sft_row(r, cfg.get("prompt")) for r in read_jsonl(sc["data"])]
-    if not any(r["images"] for r in rows):
-        rows = [{"messages": r["messages"]} for r in rows]
     model, proc = load_backbone(cfg)
+    if not any(r["images"] for r in rows):  # text only: pre-tokenized with the prompt masked
+        tok = getattr(proc, "tokenizer", proc)
+        rows = [tokenize_row(tok, r["messages"]) for r in rows]
+        n = len(rows)
+        rows = [r for r in rows if len(r["input_ids"]) <= sc["max_length"]]  # truncation would cut the program
+        print(f"[executor] {len(rows)}/{n} rows within max_length {sc['max_length']}", flush=True)
     args = SFTConfig(**filter_kwargs(SFTConfig, dict(
-        output_dir=sc["output_dir"], num_train_epochs=sc["epochs"], learning_rate=sc["lr"],
+        output_dir=sc["output_dir"], num_train_epochs=sc["epochs"], max_steps=sc.get("max_steps", -1),
+        learning_rate=sc["lr"],
         per_device_train_batch_size=sc["batch_size"], gradient_accumulation_steps=sc["grad_accum"],
         max_length=sc["max_length"], bf16=True, gradient_checkpointing=True, logging_steps=10,
         save_strategy="steps", save_steps=10**9, save_total_limit=2, report_to="none",
-        assistant_only_loss=False, completion_only_loss=None, seed=sc.get("seed", 0))))
+        assistant_only_loss=False, completion_only_loss=True, seed=sc.get("seed", 0))))
     trainer = SFTTrainer(model=model, args=args, train_dataset=Dataset.from_list(rows), processing_class=proc,
                          peft_config=lora_config(cfg),
                          callbacks=[time_checkpoint_callback(sc["checkpoint_minutes"], on_save)])
