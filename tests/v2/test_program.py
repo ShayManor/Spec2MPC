@@ -131,6 +131,17 @@ def test_schema_accepts_valid_rejects_invalid():
     assert _schema_ok(quad, with_term(Term("gait", ["trot"], {"freq_hz": 2.0})))
 
 
+def test_schema_caps_stages_and_terms():
+    from spec2mpc.program.grammar import MAX_STAGES, MAX_TERMS
+    r, s = _franka(), _scene()
+    schema = json_schema(r, s)
+    term = Term("smooth", [], {"w": 1.0})
+    until = Term("timeout", [], {"t_s": 1.0})
+    assert _schema_ok(schema, Program([Stage([term] * MAX_TERMS, until)] * MAX_STAGES).to_json())
+    assert not _schema_ok(schema, Program([Stage([term], until)] * (MAX_STAGES + 1)).to_json())
+    assert not _schema_ok(schema, Program([Stage([term] * (MAX_TERMS + 1), until)]).to_json())
+
+
 def test_schema_uses_flat_subset():
     # vLLM/xgrammar: no $ref, no string patterns or formats, no recursion
     allowed = {"type", "enum", "properties", "required", "items", "prefixItems", "minItems", "maxItems", "minimum",
